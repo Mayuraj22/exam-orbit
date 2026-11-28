@@ -1,0 +1,93 @@
+@if (samples().length) {
+  <section class="samples" aria-label="Examples">
+    @for (s of samples(); track $index; let i = $index) {
+      <div class="sample">
+        <div>
+          <span class="label">Example {{ i + 1 }} input</span>
+          <pre>{{ s.input || '(no input)' }}</pre>
+        </div>
+        <div>
+          <span class="label">Expected output</span>
+          <pre>{{ s.expected_output }}</pre>
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<div class="toolbar">
+  <mat-form-field subscriptSizing="dynamic" class="language">
+    <mat-label>Language</mat-label>
+    <mat-select [value]="language()" (selectionChange)="setLanguage($event.value)">
+      @for (lang of languages(); track lang) {
+        <mat-option [value]="lang">{{ languageLabel(lang) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <span class="spacer"></span>
+  <button mat-button type="button" (click)="resetCode()">
+    <mat-icon>restart_alt</mat-icon>
+    Reset code
+  </button>
+  <button mat-flat-button type="button" [disabled]="running() || !code().trim()" (click)="run()">
+    @if (running()) {
+      <mat-spinner diameter="18" />
+    } @else {
+      <mat-icon>play_arrow</mat-icon>
+    }
+    {{ samples().length ? 'Run examples' : 'Run' }}
+  </button>
+</div>
+
+<app-code-editor
+  [value]="code()"
+  [language]="language()"
+  minHeight="320px"
+  [ariaLabel]="'Code for question: ' + question().text"
+  (valueChange)="setCode($event)"
+  (blurred)="blurred.emit()"
+/>
+<p class="hint">
+  Read the input from standard input and print the answer.
+  @if (language() === 'java') {
+    The class must be called <code>Main</code>.
+  }
+  Hidden test cases are run when you submit.
+</p>
+
+<div class="results" aria-live="polite">
+  @if (runError(); as message) {
+    <p class="run-error" role="alert"><mat-icon inline>error_outline</mat-icon> {{ message }}</p>
+  }
+  @if (runCases(); as cases) {
+    @if (samples().length) {
+      <p class="run-summary" [class.all-passed]="passedCount() === cases.length">
+        <mat-icon inline>{{ passedCount() === cases.length ? 'task_alt' : 'rule' }}</mat-icon>
+        {{ passedCount() }} of {{ cases.length }} example{{ cases.length === 1 ? '' : 's' }}
+        passed
+      </p>
+    }
+    @for (c of cases; track $index; let i = $index) {
+      <div class="case" [class.passed]="c.passed === true" [class.failed]="c.passed === false">
+        <div class="case-header">
+          @if (c.passed !== null) {
+            <mat-icon inline>{{ c.passed ? 'check_circle' : 'cancel' }}</mat-icon>
+            Example {{ i + 1 }}
+          } @else {
+            Output
+          }
+          <span class="status">{{ c.status }}</span>
+          @if (c.time !== null) {
+            <span class="time">{{ c.time }} s</span>
+          }
+        </div>
+        @if (c.error) {
+          <span class="label">Errors</span>
+          <pre class="error">{{ c.error }}</pre>
+        }
+        <span class="label">Your output</span>
+        <pre>{{ c.stdout || '(nothing printed)' }}</pre>
+      </div>
+    }
+  }
+</div>

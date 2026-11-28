@@ -3,6 +3,8 @@ import { SupabaseService } from '../../../core/services/supabase';
 import { AssignedExam } from '../../../shared/models/candidate-session.model';
 import { CandidateSessionService } from '../../auth/candidate-session.service';
 import {
+  CodeRunResult,
+  CodeRunStatus,
   LogEventResult,
   SaveAnswerStatus,
   StartExamResult,
@@ -71,6 +73,29 @@ export class CandidateExamService {
     const { data, error } = await this.supabase.rpc('candidate_submit', { p_token: this.token });
     if (error) throw error;
     return (data as { status: 'submitted' | 'not_in_progress' }).status;
+  }
+
+  /** Runs code against the question's sample cases (run-code Edge Function → Judge0). */
+  async runCode(questionId: string, language: string, code: string): Promise<CodeRunResult> {
+    const { data, error } = await this.supabase.functions.invoke('run-code', {
+      body: { action: 'run', token: this.token, question_id: questionId, language, code },
+    });
+    if (!error) return data as CodeRunResult;
+    // Non-2xx answers still carry a status (e.g. not_configured, too_long).
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    return { status: (body?.status as CodeRunStatus) ?? 'error' };
+  }
+
+  /**
+   * Asks the server to grade coding answers with the hidden test cases after the
+   * exam ends. Fire and forget: the admin can also run the tests from the review.
+   */
+  gradeCode(examId: string): void {
+    const token = this.sessions.token();
+    if (!token) return;
+    void this.supabase.functions
+      .invoke('run-code', { body: { action: 'grade', token, exam_id: examId } })
+      .catch(() => undefined);
   }
 
   /** Uploads a JPEG into this session's folder; returns its path, or null if it failed. */

@@ -320,6 +320,25 @@ export class SupabaseService {
     ).pipe(map(normalizeResult));
   }
 
+  /**
+   * Runs every test case of the result's coding answers again (run-code Edge
+   * Function → Judge0) and stores the marks. Returns how many answers were graded.
+   */
+  async runCodeTests(resultId: string): Promise<number> {
+    const { data, error } = await this.supabase.functions.invoke('run-code', {
+      body: { action: 'grade', result_id: resultId, force: true },
+    });
+    if (error) {
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      throw new Error(
+        body?.status === 'not_configured'
+          ? 'The code runner is not set up. Add the Judge0 secrets to the run-code function.'
+          : "Couldn't run the tests. Try again.",
+      );
+    }
+    return (data as { graded?: number }).graded ?? 0;
+  }
+
   /** Every proctoring event of one attempt, oldest first. */
   async getProctoringEvents(result: Result): Promise<ProctoringEvent[]> {
     return this.unwrap<ProctoringEvent[]>(

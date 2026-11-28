@@ -1,9 +1,43 @@
+import { CodeLanguage } from '../../../shared/models/code.model';
+
 /** A question as the candidate sees it: no correct answer, already in this attempt's order. */
 export interface ExamQuestion {
   id: string;
   text: string;
-  type: 'mcq' | 'input';
+  type: 'mcq' | 'input' | 'code';
   options: { id: string; text: string }[] | null;
+  /** Coding questions only. Hidden test cases are never sent. */
+  code?: {
+    languages: CodeLanguage[];
+    starter_code: Partial<Record<CodeLanguage, string>>;
+    samples: { input: string; expected_output: string }[];
+  } | null;
+}
+
+/** Output of "Run" for one sample case. `passed` is null when there are no samples. */
+export interface CodeRunCase {
+  input: string;
+  expected_output: string;
+  stdout: string;
+  error: string;
+  status: string;
+  time: number | null;
+  passed: boolean | null;
+}
+
+export type CodeRunStatus =
+  | 'ok'
+  | 'not_in_progress'
+  | 'invalid_question'
+  | 'invalid_language'
+  | 'too_many_runs'
+  | 'too_long'
+  | 'not_configured'
+  | 'error';
+
+export interface CodeRunResult {
+  status: CodeRunStatus;
+  cases?: CodeRunCase[];
 }
 
 export interface ExamAttempt {

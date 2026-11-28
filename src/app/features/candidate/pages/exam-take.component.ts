@@ -37,6 +37,7 @@ import {
   ProctoringWarningData,
   ProctoringWarningDialogComponent,
 } from './proctoring-warning-dialog.component';
+import { CodeQuestionComponent } from './code-question.component';
 
 type SaveState = 'saving' | 'saved' | 'error';
 export type FinishReason = 'submitted' | 'terminated' | 'time_up';
@@ -54,6 +55,7 @@ const INPUT_SAVE_DELAY_MS = 800;
     MatProgressBarModule,
     MatProgressSpinnerModule,
     MatRadioModule,
+    CodeQuestionComponent,
   ],
   templateUrl: './exam-take.component.html',
   styleUrl: './exam-take.component.scss',
@@ -335,6 +337,12 @@ export class ExamTakeComponent implements OnInit {
     this.proctoring.stop();
     if (this.document.fullscreenElement)
       await this.document.exitFullscreen().catch(() => undefined);
+    // Coding answers are graded on the server with the hidden test cases.
+    // Also when the server ended the exam (time up, too many warnings).
+    // When the server ended it, the questions may not be loaded, so ask anyway.
+    const examId = this.selectedExam.exam()?.id;
+    const hasCode = this.questions().some((q) => q.type === 'code');
+    if (examId && (hasCode || reason !== 'submitted')) this.api.gradeCode(examId);
     // The session stays open so the candidate can go back to "My exams".
     this.selectedExam.clear();
     await this.router.navigateByUrl(`/exam/done?reason=${reason}`);

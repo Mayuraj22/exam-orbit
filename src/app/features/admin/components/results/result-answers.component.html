@@ -41,8 +41,15 @@
               class="status-chip"
               [class.mcq]="a.question.question_type === 'mcq'"
               [class.input]="a.question.question_type === 'input'"
+              [class.code]="a.question.question_type === 'code'"
             >
-              {{ a.question.question_type === 'mcq' ? 'MCQ' : 'Input' }}
+              {{
+                a.question.question_type === 'mcq'
+                  ? 'MCQ'
+                  : a.question.question_type === 'code'
+                    ? 'Code'
+                    : 'Input'
+              }}
             </span>
             <span class="spacer"></span>
             @if (a.question.question_type === 'mcq') {
@@ -69,12 +76,71 @@
 
           <p class="q-text">{{ a.question.question_text }}</p>
 
-          <dl class="compare">
-            <dt>Candidate's answer</dt>
-            <dd [class.empty]="!a.answerText">{{ a.answerText || 'No answer' }}</dd>
-            <dt>Correct answer</dt>
-            <dd>{{ a.correctText || '—' }}</dd>
-          </dl>
+          @if (a.question.question_type === 'code') {
+            @if (a.code?.answer; as code) {
+              <p class="code-meta">
+                <mat-icon inline>code</mat-icon> {{ languageLabel(code.language) }}
+              </p>
+              <app-code-editor
+                [value]="code.code"
+                [language]="code.language"
+                [readonly]="true"
+                minHeight="120px"
+                [ariaLabel]="'Code submitted for question ' + (i + 1)"
+              />
+              @if (a.code?.grade; as grade) {
+                <div class="test-summary" [class.all-passed]="grade.all_passed">
+                  <mat-icon inline>{{ grade.all_passed ? 'task_alt' : 'rule' }}</mat-icon>
+                  <span
+                    >{{ grade.passed }} of {{ grade.total }} test case{{
+                      grade.total === 1 ? '' : 's'
+                    }}
+                    passed</span
+                  >
+                  <span class="spacer"></span>
+                  <button mat-button type="button" (click)="toggleCases(a.question.id)">
+                    {{ expanded().has(a.question.id) ? 'Hide cases' : 'Show cases' }}
+                  </button>
+                </div>
+                @if (expanded().has(a.question.id)) {
+                  <ol class="test-cases">
+                    @for (c of grade.cases; track c.id; let ci = $index) {
+                      <li [class.passed]="c.passed" [class.failed]="!c.passed">
+                        <div class="case-header">
+                          <mat-icon inline>{{ c.passed ? 'check_circle' : 'cancel' }}</mat-icon>
+                          Case {{ ci + 1 }}
+                          <span class="case-status">{{ c.status }}</span>
+                          @if (c.time !== null) {
+                            <span class="case-status">{{ c.time }} s</span>
+                          }
+                        </div>
+                        @if (!c.passed) {
+                          @if (c.error) {
+                            <pre class="case-error">{{ c.error }}</pre>
+                          }
+                          <pre>{{ c.stdout || '(nothing printed)' }}</pre>
+                        }
+                      </li>
+                    }
+                  </ol>
+                }
+              } @else {
+                <p class="hint">
+                  <mat-icon inline>pending</mat-icon> The tests haven't run yet. Use "Run tests"
+                  below.
+                </p>
+              }
+            } @else {
+              <p class="code-meta empty">No answer</p>
+            }
+          } @else {
+            <dl class="compare">
+              <dt>Candidate's answer</dt>
+              <dd [class.empty]="!a.answerText">{{ a.answerText || 'No answer' }}</dd>
+              <dt>Correct answer</dt>
+              <dd>{{ a.correctText || '—' }}</dd>
+            </dl>
+          }
 
           @if (a.source === 'suggested') {
             <p class="hint">
@@ -97,6 +163,21 @@
 <div class="actions">
   @if (dirty()) {
     <span class="unsaved">Unsaved changes</span>
+  }
+  @if (hasCode()) {
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="runningTests() || saving()"
+      (click)="runTests()"
+    >
+      @if (runningTests()) {
+        <mat-spinner diameter="18" />
+      } @else {
+        <mat-icon>play_arrow</mat-icon>
+      }
+      Run tests
+    </button>
   }
   <button
     mat-flat-button

@@ -98,6 +98,16 @@
                 </mat-radio-button>
               }
             </mat-radio-group>
+          } @else if (q.type === 'code') {
+            <!-- One editor per question: @for with track recreates it on navigation. -->
+            @for (cq of [q]; track cq.id) {
+              <app-code-question
+                [question]="cq"
+                [answer]="answerFor(cq)"
+                (answerChange)="typeAnswer(cq, $event)"
+                (blurred)="flushInput(cq)"
+              />
+            }
           } @else {
             <mat-form-field class="full-width">
               <mat-label>Your answer</mat-label>

@@ -53,8 +53,15 @@
                 class="status-chip"
                 [class.mcq]="question.question_type === 'mcq'"
                 [class.input]="question.question_type === 'input'"
+                [class.code]="question.question_type === 'code'"
               >
-                {{ question.question_type === 'mcq' ? 'MCQ' : 'Input' }}
+                {{
+                  question.question_type === 'mcq'
+                    ? 'MCQ'
+                    : question.question_type === 'code'
+                      ? 'Code'
+                      : 'Input'
+                }}
               </span>
               @if (editingId() === question.id) {
                 <span class="editing-label">Editing</span>
@@ -117,6 +124,22 @@
                   </li>
                 }
               </ul>
+            } @else if (question.question_type === 'code') {
+              <p class="code-summary">
+                <span
+                  ><mat-icon inline>code</mat-icon>
+                  @for (lang of question.code_languages ?? []; track lang; let lastLang = $last) {
+                    {{ languageLabel(lang) }}{{ lastLang ? '' : ', ' }}
+                  }
+                </span>
+                <span
+                  ><mat-icon inline>fact_check</mat-icon>
+                  {{ question.test_cases?.length ?? 0 }} test case{{
+                    question.test_cases?.length === 1 ? '' : 's'
+                  }}
+                  ({{ sampleCount(question) }} shown to candidates)</span
+                >
+              </p>
             } @else if (question.correct_answer) {
               <p class="answer">
                 <mat-icon inline>check_circle</mat-icon> {{ question.correct_answer }}
@@ -153,6 +176,7 @@
     >
       <mat-button-toggle value="mcq"><mat-icon>list</mat-icon> Multiple choice</mat-button-toggle>
       <mat-button-toggle value="input"><mat-icon>short_text</mat-icon> Input</mat-button-toggle>
+      <mat-button-toggle value="code"><mat-icon>code</mat-icon> Code</mat-button-toggle>
     </mat-button-toggle-group>
 
     <form [formGroup]="form" (ngSubmit)="submitQuestion()">
@@ -204,6 +228,108 @@
             <mat-icon>add</mat-icon>
             Add option
           </button>
+        </fieldset>
+      } @else if (type === 'code') {
+        <fieldset class="code-section">
+          <legend>Languages <span class="hint">— candidates pick one</span></legend>
+          <div class="language-list">
+            @for (lang of codeLanguages; track lang.id) {
+              <mat-checkbox
+                [checked]="selectedLanguages.includes(lang.id)"
+                (change)="toggleLanguage(lang.id, $event.checked)"
+                >{{ lang.label }}</mat-checkbox
+              >
+            }
+          </div>
+          @if (showError('languageRequired')) {
+            <p class="form-error" role="alert">Allow at least one language.</p>
+          }
+        </fieldset>
+
+        @if (selectedLanguages.length) {
+          <fieldset class="code-section">
+            <legend>Starter code <span class="hint">— what the editor starts with</span></legend>
+            <mat-button-toggle-group
+              class="starter-tabs"
+              [value]="starterLanguage()"
+              (change)="starterLanguage.set($event.value)"
+              aria-label="Starter code language"
+              hideSingleSelectionIndicator
+            >
+              @for (lang of selectedLanguages; track lang) {
+                <mat-button-toggle [value]="lang">{{ languageLabel(lang) }}</mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+            <app-code-editor
+              [value]="starterText(starterLanguage())"
+              [language]="starterLanguage()"
+              minHeight="160px"
+              [ariaLabel]="'Starter code for ' + languageLabel(starterLanguage())"
+              (valueChange)="setStarter(starterLanguage(), $event)"
+            />
+            <p class="hint-text">
+              Programs read the test input from standard input and print the answer. Java code needs
+              a class called <code>Main</code>.
+            </p>
+          </fieldset>
+        }
+
+        <fieldset class="code-section">
+          <legend>
+            Test cases
+            <span class="hint">— the answer is correct when every case passes</span>
+          </legend>
+          <div class="test-cases" formArrayName="test_cases">
+            @for (tc of testCases.controls; track tc; let i = $index) {
+              <div class="test-case" [formGroupName]="i">
+                <div class="test-case-header">
+                  <span class="test-case-title">Case {{ i + 1 }}</span>
+                  <mat-checkbox formControlName="is_sample">Show to candidates</mat-checkbox>
+                  <span class="spacer"></span>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="removeTestCase(i)"
+                    matTooltip="Remove test case"
+                    [attr.aria-label]="'Remove test case ' + (i + 1)"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+                <div class="test-case-fields">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Input (stdin)</mat-label>
+                    <textarea matInput class="mono" formControlName="input" rows="3"></textarea>
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Expected output</mat-label>
+                    <textarea
+                      matInput
+                      class="mono"
+                      formControlName="expected_output"
+                      rows="3"
+                      required
+                    ></textarea>
+                    <mat-error>Expected output is required.</mat-error>
+                  </mat-form-field>
+                </div>
+              </div>
+            } @empty {
+              <p class="form-error" role="alert">Add at least one test case.</p>
+            }
+          </div>
+          <button
+            mat-button
+            type="button"
+            (click)="addTestCase()"
+            [disabled]="testCases.length >= 30"
+          >
+            <mat-icon>add</mat-icon>
+            Add test case
+          </button>
+          <p class="hint-text">
+            Trailing spaces and blank lines at the end are ignored when comparing output.
+          </p>
         </fieldset>
       } @else {
         <mat-form-field class="full-width">

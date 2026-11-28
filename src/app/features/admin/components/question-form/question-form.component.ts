@@ -34,6 +34,7 @@ import { Store } from '@ngrx/store';
 import { filter } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -49,16 +50,37 @@ import {
   selectQuestionsSaving,
 } from '../../store/exams.selectors';
 import { Question, QuestionOption, QuestionType } from '../../../../shared/models/question.model';
+import {
+  CODE_LANGUAGES,
+  CodeLanguage,
+  CodeTestCase,
+  languageLabel,
+  starterFor,
+} from '../../../../shared/models/code.model';
+import { CodeEditorComponent } from '../../../../shared/components/code-editor/code-editor.component';
 
 /** `id` is empty for options added in this form; kept for existing ones so answers stay valid. */
 type OptionGroup = FormGroup<{ id: FormControl<string>; text: FormControl<string> }>;
 
+type TestCaseGroup = FormGroup<{
+  id: FormControl<string>;
+  input: FormControl<string>;
+  expected_output: FormControl<string>;
+  is_sample: FormControl<boolean>;
+}>;
+
 /**
  * Form-level rule for the correct answer:
- * MCQ needs a selected option, Input needs non-blank answer text.
+ * MCQ needs a selected option, Input needs non-blank answer text,
+ * Code needs a language and at least one test case.
  */
 const correctAnswerValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const { type, correctIndex, correct_answer, options } = group.getRawValue();
+  const { type, correctIndex, correct_answer, options, languages, test_cases } =
+    group.getRawValue();
+  if (type === 'code') {
+    if (!languages.length) return { languageRequired: true };
+    return test_cases.length ? null : { testCaseRequired: true };
+  }
   if (type === 'mcq') {
     return correctIndex !== null && correctIndex < options.length
       ? null
@@ -77,6 +99,8 @@ const correctAnswerValidator: ValidatorFn = (group: AbstractControl): Validation
     CdkDragPlaceholder,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
+    CodeEditorComponent,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -116,9 +140,17 @@ export class QuestionFormComponent implements OnInit {
       options: this.fb.array<OptionGroup>([this.createOption(), this.createOption()]),
       correctIndex: new FormControl<number | null>(null),
       correct_answer: [''],
+      languages: this.fb.control<CodeLanguage[]>([]),
+      starter_code: this.fb.control<Partial<Record<CodeLanguage, string>>>({}),
+      test_cases: this.fb.array<TestCaseGroup>([]),
     },
     { validators: correctAnswerValidator },
   );
+
+  protected readonly codeLanguages = CODE_LANGUAGES;
+  protected readonly languageLabel = languageLabel;
+  /** Which language's starter code the editor shows. */
+  protected readonly starterLanguage = signal<CodeLanguage>('python');
 
   constructor() {
     // Reset only after the save succeeds, so a failure keeps the admin's input.
@@ -140,6 +172,61 @@ export class QuestionFormComponent implements OnInit {
 
   protected get type(): QuestionType {
     return this.form.controls.type.value;
+  }
+
+  protected get testCases(): FormArray<TestCaseGroup> {
+    return this.form.controls.test_cases;
+  }
+
+  protected get selectedLanguages(): CodeLanguage[] {
+    return this.form.controls.languages.value;
+  }
+
+  private createTestCase(testCase?: Partial<CodeTestCase>): TestCaseGroup {
+    return this.fb.group({
+      id: [testCase?.id ?? ''],
+      input: [testCase?.input ?? ''],
+      expected_output: [testCase?.expected_output ?? '', Validators.required],
+      is_sample: [testCase?.is_sample ?? false],
+    });
+  }
+
+  protected addTestCase(): void {
+    // The first case is a sample by default, so candidates see an example.
+    this.testCases.push(this.createTestCase({ is_sample: this.testCases.length === 0 }));
+  }
+
+  protected removeTestCase(index: number): void {
+    this.testCases.removeAt(index);
+    this.form.markAsDirty();
+  }
+
+  protected toggleLanguage(language: CodeLanguage, on: boolean): void {
+    const current = this.selectedLanguages;
+    const next = CODE_LANGUAGES.map((l) => l.id).filter((id) =>
+      id === language ? on : current.includes(id),
+    );
+    this.form.controls.languages.setValue(next);
+    this.form.controls.languages.markAsTouched();
+    if (on) this.starterLanguage.set(language);
+    else if (this.starterLanguage() === language && next.length) this.starterLanguage.set(next[0]);
+  }
+
+  /** Starter code shown in the editor: the admin's, or the built-in template. */
+  protected starterText(language: CodeLanguage): string {
+    return starterFor(language, this.form.controls.starter_code.value);
+  }
+
+  protected setStarter(language: CodeLanguage, code: string): void {
+    this.form.controls.starter_code.setValue({
+      ...this.form.controls.starter_code.value,
+      [language]: code,
+    });
+    this.form.markAsDirty();
+  }
+
+  protected sampleCount(question: Question): number {
+    return (question.test_cases ?? []).filter((c) => c.is_sample).length;
   }
 
   private createOption(option?: QuestionOption): OptionGroup {
@@ -168,6 +255,15 @@ export class QuestionFormComponent implements OnInit {
     this.form.controls.type.setValue(type);
     this.form.controls.correctIndex.reset(null);
     this.form.controls.correct_answer.reset('');
+    this.form.controls.languages.setValue(type === 'code' ? ['python', 'javascript'] : []);
+    this.form.controls.starter_code.setValue({});
+    this.starterLanguage.set('python');
+    this.form.setControl(
+      'test_cases',
+      this.fb.array<TestCaseGroup>(
+        type === 'code' ? [this.createTestCase({ is_sample: true })] : [],
+      ),
+    );
     // Input questions have no options: an empty array is valid and has no required fields.
     const groups =
       type === 'mcq'
@@ -182,7 +278,18 @@ export class QuestionFormComponent implements OnInit {
     this.setQuestionType(question.question_type, question.options ?? []);
     this.form.controls.question_text.setValue(question.question_text);
 
-    if (question.question_type === 'mcq') {
+    if (question.question_type === 'code') {
+      const languages = question.code_languages ?? [];
+      this.form.controls.languages.setValue(languages);
+      this.form.controls.starter_code.setValue(question.starter_code ?? {});
+      this.starterLanguage.set(languages[0] ?? 'python');
+      this.form.setControl(
+        'test_cases',
+        this.fb.array<TestCaseGroup>(
+          (question.test_cases ?? []).map((c) => this.createTestCase(c)),
+        ),
+      );
+    } else if (question.question_type === 'mcq') {
       const index = (question.options ?? []).findIndex((o) => this.isCorrectOption(question, o));
       this.form.controls.correctIndex.setValue(index >= 0 ? index : null);
     } else {
@@ -198,7 +305,8 @@ export class QuestionFormComponent implements OnInit {
       return;
     }
 
-    const { type, question_text, options, correctIndex, correct_answer } = this.form.getRawValue();
+    const { type, question_text, options, correctIndex, correct_answer, languages, test_cases } =
+      this.form.getRawValue();
 
     // New options get an id; edited ones keep theirs so existing answers stay valid.
     const mcqOptions =
@@ -207,13 +315,29 @@ export class QuestionFormComponent implements OnInit {
         : null;
 
     // MCQ stores the correct option's id, so editing option wording never breaks grading.
-    const correctAnswer = mcqOptions ? mcqOptions[correctIndex!].id : correct_answer.trim();
+    // Coding questions have no single correct answer: their test cases decide.
+    const code = type === 'code';
+    const correctAnswer = code
+      ? null
+      : mcqOptions
+        ? mcqOptions[correctIndex!].id
+        : correct_answer.trim();
 
     const fields = {
       question_text: question_text.trim(),
       question_type: type,
       options: mcqOptions,
       correct_answer: correctAnswer,
+      code_languages: code ? languages : null,
+      starter_code: code ? this.starterCodeFor(languages) : null,
+      test_cases: code
+        ? test_cases.map((c) => ({
+            id: c.id || crypto.randomUUID(),
+            input: c.input,
+            expected_output: c.expected_output,
+            is_sample: c.is_sample,
+          }))
+        : null,
     };
 
     const editingId = this.editingId();
@@ -229,6 +353,18 @@ export class QuestionFormComponent implements OnInit {
         question: { ...fields, exam_id: this.examId(), order_index: nextOrder },
       }),
     );
+  }
+
+  /** Starter code to store: allowed languages only, and only where it differs from the template. */
+  private starterCodeFor(languages: CodeLanguage[]): Partial<Record<CodeLanguage, string>> {
+    const saved = this.form.controls.starter_code.value;
+    const result: Partial<Record<CodeLanguage, string>> = {};
+    for (const language of languages) {
+      const code = saved[language];
+      const template = CODE_LANGUAGES.find((l) => l.id === language)?.template;
+      if (code?.trim() && code !== template) result[language] = code;
+    }
+    return result;
   }
 
   /** Drag-and-drop: apply the new order (optimistically) and save it. */
@@ -286,11 +422,15 @@ export class QuestionFormComponent implements OnInit {
    * Form-level errors appear only after the related field was used
    * (or the admin tried to submit), not as soon as the type is switched.
    */
-  protected showError(error: 'correctOptionRequired' | 'correctAnswerRequired'): boolean {
+  protected showError(
+    error: 'correctOptionRequired' | 'correctAnswerRequired' | 'languageRequired',
+  ): boolean {
     const related =
       error === 'correctAnswerRequired'
         ? this.form.controls.correct_answer
-        : this.form.controls.correctIndex;
+        : error === 'languageRequired'
+          ? this.form.controls.languages
+          : this.form.controls.correctIndex;
     return related.touched && this.form.hasError(error);
   }
 }

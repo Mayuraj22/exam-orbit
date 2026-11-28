@@ -1,39 +1,76 @@
 # ExamOrbit
 
-An online exam platform. Admins create exams, add multiple-choice and typed-answer questions,
-invite candidates, and grade their submissions.
-
-> **Status:** the admin side is complete. Admin login, secure candidate login and the
-> candidate exam-taking screen are the next milestones (see [Roadmap](#roadmap)).
+An online exam platform with webcam proctoring. Admins create exams, assign them to candidates
+and review the results. Candidates sign in, pass a camera check and take the exam while face
+detection runs in their browser.
 
 ## Features
 
-**Exams**
+**Admins**
 
-- Create, edit, duplicate, publish/unpublish and delete exams
-- Search, filter (published/draft) and sort, with filters kept in the URL
-- Exam detail page with Questions, Candidates, Results and Settings tabs
-
-**Questions**
-
-- Multiple choice (correct option picked with a radio button) and typed-answer ("Input") questions
-- Edit in place; reorder by drag and drop or with the arrow buttons
+- Sign up and get a private workspace: each admin sees only their own exams, candidates, results
+  and webcam photos
+- Create, edit, duplicate, publish/unpublish and delete exams; search, filter and sort, with
+  filters kept in the URL
+- Multiple-choice, typed-answer and coding questions, reordered by drag and drop
+- Coding questions: allowed languages (Python, JavaScript, Java, C++, C), starter code per
+  language, and test cases that are either shown to candidates as examples or kept hidden
+- Exam settings: duration, pass mark, shuffled questions and options, camera required, warnings
+  allowed and snapshot interval
+- Candidates: add one at a time or import a CSV file (validated preview), assign one or more exams,
+  copy login details, reset an attempt or passcode, export to CSV
+- Results: per-exam summary and CSV export; MCQ answers are marked automatically, typed answers by
+  the admin (exact matches are suggested), coding answers by their test cases (with the result of
+  each case, a "Run tests" button and the option to change the mark)
+- Proctoring review: a timeline of each attempt's violations and snapshots, and a decision of
+  cleared, suspicious or disqualified
+- Dashboard with totals, results that need grading and recent submissions
 
 **Candidates**
 
-- Add one at a time (username and passcode generated) or import a CSV file with a validated preview
-- Copy login details, reset an attempt, export to CSV
+- Sign in with a username and passcode, then pick an exam from "My exams"
+- Camera check (permission, face visible, lighting) before an exam that needs the camera
+- Timed exam that saves each answer as it goes and resumes after a reload
+- Code editor (CodeMirror) with syntax highlighting, a language picker and "Run examples", which
+  runs the code against the sample cases and shows the output, errors and time
+- Automatic submit when time runs out or after too many violations
 
-**Results and grading**
+**Proctoring**
 
-- Per-exam summary (average, highest, lowest, needs grading) and CSV export
-- Grading dialog: MCQ answers are marked automatically; typed answers are marked by the admin,
-  with exact matches suggested
+- Face detection with MediaPipe, running in the browser: no face, more than one face, or a face
+  only partly visible
+- Switching tabs, leaving fullscreen, turning off the camera, and copy/paste/right-click
+- Each violation is recorded by the database, which counts the warnings and ends the exam after
+  the limit
+- Small JPEG snapshots are uploaded to a private storage bucket (taken routinely and at each
+  violation). A daily Edge Function deletes them after 30 days.
 
 **App**
 
-- Dashboard with totals, "needs grading" and recent submissions
+- Landing page with admin and candidate sign-in
 - Light, dark or system theme; responsive down to phone width; keyboard and screen-reader friendly
+
+## Security design
+
+- **Candidates never touch the tables.** Every candidate action (sign in, start, save an answer,
+  log an event, submit) is a Postgres function that checks a session token first.
+- **Correct answers stay on the server.** Candidates receive questions without correct answers,
+  and grading runs in the database when they submit.
+- **Passcodes are hashed.** A trigger hashes each passcode with bcrypt (`pgcrypto`) and never
+  stores the plain value. Wrong passcodes are rate limited (5 tries in 5 minutes).
+- **Row-level security on every table.** Admins can reach only rows they own. Internal helper
+  functions are not exposed through the API (`revoke execute … from anon, authenticated`).
+- **Code runs in a sandbox, never in the app.** The `run-code` Edge Function sends code to
+  [Judge0](https://judge0.com), with CPU, memory and per-attempt run limits. Hidden test cases
+  never leave the server: candidates get only the samples, and grading after submit returns no
+  details to the candidate.
+- **Snapshots are private.** Candidates can only add photos to their own session folder, and only
+  while an attempt is in progress. Admins view photos of their own exams through signed links that
+  expire after one hour.
+
+Proctoring in the browser can be bypassed by a determined candidate, so the database decides
+which warnings count. The recorded events and snapshots, plus the admin's review, are what the
+final decision rests on.
 
 ## Tech stack
 
@@ -42,7 +79,9 @@ invite candidates, and grade their submissions.
 | Framework | Angular 21 (standalone components, signals, new control flow), SSR enabled     |
 | State     | NgRx Store, Effects and Entity                                                 |
 | UI        | Angular Material 3 + CDK (drag and drop, clipboard, layout)                    |
-| Backend   | Supabase (Postgres + REST)                                                     |
+| Backend   | Supabase: Postgres (RLS, PL/pgSQL functions), Auth, Storage, Edge Functions    |
+| Vision    | MediaPipe Tasks Vision (BlazeFace), loaded only on exam pages                  |
+| Code      | CodeMirror 6 (loaded on demand), Judge0 for compiling and running code         |
 | Quality   | ESLint (angular-eslint), Prettier, Husky + lint-staged, Vitest, GitHub Actions |
 
 ## Getting started
@@ -56,6 +95,27 @@ npm start
 
 Open http://localhost:4200. The Supabase URL and publishable key are in
 `src/environments/environment*.ts`.
+
+### Your own Supabase project
+
+1. Create a project and put its URL and publishable key in `src/environments/environment*.ts`.
+2. Run the files in `supabase/migrations/` in name order (Supabase CLI: `supabase db push`, or paste
+   each one into the SQL Editor). `20261101000000_initial_schema.sql` creates the base tables; each
+   later file explains what it changes.
+3. Deploy `supabase/functions/cleanup-snapshots` and schedule it to run daily
+   (Supabase → Integrations → Cron).
+4. For coding questions, deploy the code runner and give it a Judge0 server:
+
+   ```bash
+   supabase functions deploy run-code --no-verify-jwt
+   supabase secrets set JUDGE0_URL=https://judge0-ce.p.rapidapi.com JUDGE0_RAPIDAPI_KEY=<key>
+   ```
+
+   Use the hosted Judge0 CE API on RapidAPI, or run Judge0 yourself with Docker and set
+   `JUDGE0_URL` to it (plus `JUDGE0_AUTH_TOKEN` if you set one). `--no-verify-jwt` is needed
+   because candidates have no Supabase account; the function checks access itself.
+
+5. Open the app and sign up as an admin.
 
 ### Scripts
 
@@ -74,25 +134,33 @@ CI (`.github/workflows/ci.yml`) runs format check, lint, tests and the build on 
 
 ```
 src/app/
-├── core/                 App-wide pieces
-│   ├── layout/shell/     Toolbar + sidebar layout
-│   ├── pages/            404 page
-│   ├── services/         Supabase, notifications (toasts), theme
+├── core/                    App-wide pieces
+│   ├── guards/              Admin and candidate route guards
+│   ├── layout/shell/        Admin toolbar + sidebar layout
+│   ├── pages/               Landing (sign-in) and 404 pages
+│   ├── services/            Supabase, admin auth, notifications (toasts), theme
 │   └── global-error-handler.ts
 ├── features/
 │   ├── admin/
-│   │   ├── store/        NgRx actions, reducer, effects, selectors (+ toast effects)
-│   │   ├── components/   Exam list/detail, forms, dialogs, candidates, results, pages
-│   │   ├── grading.ts    Pure grading logic (unit tested)
+│   │   ├── store/           NgRx actions, reducer, effects, selectors (+ toast effects)
+│   │   ├── components/      Exams, questions, candidates, results, proctoring review, pages
+│   │   ├── grading.ts       Pure grading logic (unit tested)
 │   │   └── admin.routes.ts  Lazy-loaded routes; registers the store slice
-│   └── auth/             Candidate auth store (work in progress)
+│   ├── auth/                Candidate session and auth store
+│   └── candidate/
+│       ├── exam/            Exam API, proctoring service, violation tracker (unit tested)
+│       └── pages/           Home, welcome, camera check, exam, coding question, done
 └── shared/
-    ├── components/       Confirm dialog
-    ├── models/           Exam, Question, Candidate, Result
-    └── utils/            CSV and credential helpers (unit tested)
+    ├── components/          Confirm dialog, code editor
+    ├── models/              Exam, Question, Code, Candidate, Result, ProctoringEvent
+    └── utils/               CSV, credential and date helpers (unit tested)
+
+supabase/
+├── migrations/              Schema, security and database functions, in order
+└── functions/               cleanup-snapshots and run-code Edge Functions
 ```
 
-### How a change flows
+### How an admin change flows
 
 ```
 Component ──dispatch──▶ Action ──▶ Effect ──▶ SupabaseService ──▶ Supabase
@@ -100,38 +168,48 @@ Component ──dispatch──▶ Action ──▶ Effect ──▶ SupabaseServ
     └──── selectSignal ◀── Reducer ◀──┘ Success / Failure action ──▶ toast
 ```
 
-Components never call Supabase directly. Every save dispatches an action; an effect performs the
-request and dispatches a success or failure action; the reducer updates the store; a separate
+Admin components never call Supabase directly. Every save dispatches an action; an effect performs
+the request and dispatches a success or failure action; the reducer updates the store; a separate
 effect shows the toast.
+
+### How an exam sitting flows
+
+```
+Camera check ──▶ candidate_start_exam ──▶ questions (no answers), deadline, saved progress
+     │
+     ├─ each answer ──────────▶ candidate_save_answer
+     ├─ "Run examples" ───────▶ run-code (run) ──▶ Judge0, sample cases only
+     ├─ each violation ───────▶ candidate_log_event ──▶ warning n, or auto-submit at the limit
+     └─ submit / time up ─────▶ candidate_submit ──▶ graded on the server ──▶ results
+                                      └──▶ run-code (grade) ──▶ Judge0, all cases ──▶ code marks
+```
 
 ## Database (Supabase)
 
-| Table        | Key columns                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `exams`      | `id`, `title`, `description`, `duration_minutes`, `is_published`, `created_at`                                         |
-| `questions`  | `id`, `exam_id`, `question_text`, `question_type` (`mcq`/`input`), `options` (JSON), `correct_answer`, `order_index`   |
-| `candidates` | `id`, `exam_id`, `name`, `username`, `passcode`, `has_attempted`                                                       |
-| `results`    | `id`, `candidate_id`, `exam_id`, `answers` (JSON), `score`, `graded_answers` (JSON), `is_fully_graded`, `submitted_at` |
+| Table                      | Holds                                                                    |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `exams`                    | Exam details and settings; `owner_id` is the admin's workspace           |
+| `questions`                | `mcq`, `input` or `code`; options, correct answer, languages, test cases |
+| `candidates`               | Name, username (unique, case-insensitive), email, `passcode_hash`, owner |
+| `exam_assignments`         | Which candidate may take which exam, and whether they have submitted     |
+| `exam_attempts`            | Attempts in progress: deadline, question order, saved answers            |
+| `results`                  | Submitted answers, score, grading, violations, proctoring review         |
+| `proctoring_events`        | Snapshots and violations for each attempt                                |
+| `admin_users`              | Supabase Auth users who are admins (added on sign-up)                    |
+| `candidate_sessions`       | Candidate session tokens                                                 |
+| `candidate_login_attempts` | Failed sign-ins, for rate limiting                                       |
 
 For MCQ questions, `correct_answer` stores the correct option's `id` (older rows may store its text;
 both are supported).
 
 ## Roadmap
 
-- [x] Phase 1: Code cleanup and bug fixes
-- [x] Phase 2: Angular Material UI foundation
-- [x] Phase 3: Exam management (detail page, editing, reordering, duplicate)
-- [x] Phase 4: Candidates, results and grading
-- [x] Phase 5: Dashboard, theming, responsive layout, linting, tests and CI
-- [ ] Phase 6: Database upgrade (constraints, migrations) and exam settings (pass mark, shuffle)
-- [ ] Phase 7: Security: admin login, hashed candidate passcodes, row-level security
-- [ ] Phase 8: Candidate exam-taking screen
-
-## Known limitations
-
-These are planned for Phases 6–7:
-
-- No admin login yet, so anyone who can open the app can use the admin pages.
-- Candidate passcodes are stored in plain text.
-- Usernames are checked for uniqueness in the app only, not by the database.
-- Scores and grading are saved from the browser; they should move to server-side functions.
+- [x] Phases 1-5: admin UI, NgRx state, grading, dashboard, theming, linting, tests and CI
+- [x] Phase 6: database constraints and exam settings (pass mark, shuffling, proctoring options)
+- [x] Phase 7: admin login, hashed candidate passcodes, row-level security
+- [x] Phase 8: candidate exam-taking screen, server-side grading, webcam proctoring
+- [x] Phase 9: proctoring review and automatic snapshot deletion
+- [x] Candidates with several assigned exams; admin sign-up with private workspaces
+- [x] Coding questions with a code editor, sample and hidden test cases, and Judge0
+- [ ] End-to-end tests of the exam flow (Playwright)
+- [ ] Hosted demo

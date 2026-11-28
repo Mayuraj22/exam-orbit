@@ -229,6 +229,10 @@ body {
     background: var(--app-input-bg);
     color: var(--app-input-fg);
   }
+  &.code {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
   &.failed {
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);
