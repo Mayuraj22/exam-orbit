@@ -215,22 +215,26 @@ export class ProctoringService implements OnDestroy {
     const onFullscreen = () => {
       if (!doc.fullscreenElement) this.event('fullscreen_exit');
     };
+    // Capture phase + stopPropagation: the code editor handles paste/cut itself,
+    // so the event must be stopped before it reaches the editor.
     const onCopy = (e: Event) => {
       e.preventDefault();
+      e.stopPropagation();
       this.event('copy_paste', { action: e.type });
     };
 
     doc.addEventListener('visibilitychange', onVisibility);
     win.addEventListener('blur', onBlur);
     doc.addEventListener('fullscreenchange', onFullscreen);
-    for (const type of ['copy', 'cut', 'paste', 'contextmenu']) doc.addEventListener(type, onCopy);
+    for (const type of ['copy', 'cut', 'paste', 'contextmenu'])
+      doc.addEventListener(type, onCopy, true);
 
     this.removeListeners = () => {
       doc.removeEventListener('visibilitychange', onVisibility);
       win.removeEventListener('blur', onBlur);
       doc.removeEventListener('fullscreenchange', onFullscreen);
       for (const type of ['copy', 'cut', 'paste', 'contextmenu'])
-        doc.removeEventListener(type, onCopy);
+        doc.removeEventListener(type, onCopy, true);
     };
   }
 

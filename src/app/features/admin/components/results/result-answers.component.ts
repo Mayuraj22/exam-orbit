@@ -22,6 +22,10 @@ import {
   selectResultsSaving,
 } from '../../store/exams.selectors';
 import { gradeResult } from '../../grading';
+import { SupabaseService } from '../../../../core/services/supabase';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { CodeEditorComponent } from '../../../../shared/components/code-editor/code-editor.component';
+import { languageLabel } from '../../../../shared/models/code.model';
 
 /**
  * The answers of one submission, for grading: MCQ answers are marked
@@ -38,6 +42,7 @@ import { gradeResult } from '../../grading';
     MatIconModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
+    CodeEditorComponent,
   ],
   templateUrl: './result-answers.component.html',
   styleUrl: './result-answers.component.scss',
@@ -47,6 +52,12 @@ export class ResultAnswersComponent {
   readonly resultId = input.required<string>();
   readonly examId = input.required<string>();
   private readonly store = inject(Store);
+  private readonly api = inject(SupabaseService);
+  private readonly notify = inject(NotificationService);
+  protected readonly languageLabel = languageLabel;
+  protected readonly runningTests = signal(false);
+  /** Which coding answers show every test case (question ids). */
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   private readonly allQuestions = this.store.selectSignal(selectQuestions);
   protected readonly questionsLoading = this.store.selectSignal(selectQuestionsLoading);
@@ -92,6 +103,44 @@ export class ResultAnswersComponent {
         this.store.dispatch(AdminExamsActions.loadQuestions({ examId: this.examId() }));
       }
     });
+  }
+
+  protected readonly hasCode = computed(() =>
+    this.answers().some((a) => a.question.question_type === 'code' && a.code?.answer),
+  );
+
+  protected toggleCases(questionId: string): void {
+    this.expanded.update((s) => {
+      const next = new Set(s);
+      if (!next.delete(questionId)) next.add(questionId);
+      return next;
+    });
+  }
+
+  /** Runs the hidden test cases on the server, then reloads the result with the marks. */
+  protected async runTests(): Promise<void> {
+    if (this.runningTests()) return;
+    this.runningTests.set(true);
+    try {
+      const graded = await this.api.runCodeTests(this.resultId());
+      // The marks for coding answers now come from the test run.
+      this.overrides.update((o) => {
+        const next = { ...o };
+        for (const a of this.answers())
+          if (a.question.question_type === 'code') delete next[a.question.id];
+        return next;
+      });
+      this.store.dispatch(AdminExamsActions.loadResult({ id: this.resultId() }));
+      this.notify.success(
+        graded
+          ? `Tests ran for ${graded} coding answer${graded === 1 ? '' : 's'}.`
+          : 'No code to test.',
+      );
+    } catch (e) {
+      this.notify.error(e instanceof Error ? e.message : "Couldn't run the tests.");
+    } finally {
+      this.runningTests.set(false);
+    }
   }
 
   protected mark(questionId: string, correct: boolean): void {

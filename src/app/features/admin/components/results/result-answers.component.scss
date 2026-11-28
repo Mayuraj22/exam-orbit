@@ -196,3 +196,90 @@ mat-spinner {
   font: var(--mat-sys-body-medium);
   color: var(--app-warning-fg);
 }
+
+/* Coding answers */
+.code-meta {
+  margin: 0 0 6px;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  &.empty {
+    padding: 0;
+    text-align: left;
+    font-style: italic;
+  }
+}
+
+.test-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font: var(--mat-sys-title-small);
+  color: var(--app-warning-fg);
+
+  &.all-passed {
+    color: var(--app-success-fg);
+  }
+}
+
+.test-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 6px 10px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-left-width: 4px;
+    border-radius: 6px;
+
+    &.passed {
+      border-left-color: var(--app-success-fg);
+    }
+    &.failed {
+      border-left-color: var(--mat-sys-error);
+    }
+  }
+
+  pre {
+    margin: 4px 0 0;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: var(--mat-sys-surface-container);
+    font:
+      12px/1.5 ui-monospace,
+      'Cascadia Code',
+      Consolas,
+      monospace;
+    white-space: pre-wrap;
+    max-height: 160px;
+    overflow: auto;
+  }
+
+  .case-error {
+    color: var(--mat-sys-error);
+  }
+}
+
+.case-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--mat-sys-label-large);
+
+  .case-status {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.passed .case-header mat-icon {
+  color: var(--app-success-fg);
+}
+.failed .case-header mat-icon {
+  color: var(--mat-sys-error);
+}

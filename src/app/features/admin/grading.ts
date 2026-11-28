@@ -1,3 +1,4 @@
+import { CodeAnswer, CodeGrade, decodeCodeAnswer } from '../../shared/models/code.model';
 import { Question } from '../../shared/models/question.model';
 import { Result } from '../../shared/models/result.model';
 
@@ -12,6 +13,8 @@ export interface GradedAnswer {
   /** true/false once marked; null while an Input answer still needs a decision. */
   correct: boolean | null;
   source: MarkSource;
+  /** Coding questions: the submitted code and its test results (null until tests ran). */
+  code?: { answer: CodeAnswer | null; grade: CodeGrade | null };
 }
 
 /** Lower-case, trim and collapse spaces, so "  Paris " matches "paris". */
@@ -35,11 +38,28 @@ export function correctOption(question: Question) {
  * - MCQ: always automatic (chosen option id vs correct option).
  * - Input: the admin's saved mark if any; otherwise an exact (normalized) match
  *   is *suggested* as correct, and anything else is left for the admin.
+ * - Code: marked by the test run (correct = every test case passed); the admin
+ *   may change the mark. No answer = wrong; not run yet = still to mark.
  */
 export function gradeResult(result: Result, questions: readonly Question[]): GradedAnswer[] {
   return questions.map((question) => {
     const raw = result.answers?.[question.id] ?? null;
     const saved = result.graded_answers?.[question.id];
+
+    if (question.question_type === 'code') {
+      const answer = decodeCodeAnswer(raw);
+      const grade = result.code_results?.[question.id] ?? null;
+      const base = { question, answerText: answer?.code ?? null, correctText: null };
+      const code = { answer, grade };
+      if (saved !== undefined) {
+        // Same as the test run: automatic. Different: the admin changed it.
+        const auto = grade ? saved === grade.all_passed : !answer;
+        const source: MarkSource = auto ? 'auto' : 'manual';
+        return { ...base, correct: saved, source, code };
+      }
+      if (!answer) return { ...base, correct: false, source: 'auto', code };
+      return { ...base, correct: null, source: 'none', code };
+    }
 
     if (question.question_type === 'mcq') {
       const correct = correctOption(question);

@@ -219,3 +219,94 @@ mat-spinner {
     width: 40%;
   }
 }
+
+/* Coding questions */
+.code-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    vertical-align: -2px;
+    margin-right: 2px;
+  }
+}
+
+.code-section {
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+
+  legend {
+    margin-bottom: 8px;
+    font: var(--mat-sys-title-small);
+  }
+
+  .hint {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.language-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.starter-tabs {
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.hint-text {
+  margin: 6px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  code {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+}
+
+.test-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.test-case {
+  padding: 8px 12px 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+}
+
+.test-case-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.test-case-title {
+  font: var(--mat-sys-label-large);
+}
+
+.test-case-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+textarea.mono {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+}

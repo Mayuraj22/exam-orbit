@@ -139,3 +139,53 @@ describe('resultOutcome', () => {
     expect(resultOutcome(50, null, 'suspicious')).toBeNull();
   });
 });
+
+describe('grading coding questions', () => {
+  const code: Question = {
+    id: 'q3',
+    exam_id: 'e1',
+    question_text: 'Sum two numbers',
+    question_type: 'code',
+    options: null,
+    correct_answer: null,
+    order_index: 2,
+    code_languages: ['python'],
+    test_cases: [{ id: 't1', input: '1 2', expected_output: '3', is_sample: true }],
+  };
+  const answer = JSON.stringify({ language: 'python', code: 'print(3)' });
+  const grade = (allPassed: boolean) => ({
+    language: 'python' as const,
+    passed: allPassed ? 1 : 0,
+    total: 1,
+    all_passed: allPassed,
+    cases: [],
+    graded_at: '2026-01-01T00:00:00Z',
+  });
+
+  it('leaves submitted code to mark until the tests run', () => {
+    const [a] = gradeResult(result({ q3: answer }), [code]);
+    expect(a.correct).toBeNull();
+    expect(a.source).toBe('none');
+    expect(a.code?.answer).toEqual({ language: 'python', code: 'print(3)' });
+  });
+
+  it('marks a missing answer wrong', () => {
+    const [a] = gradeResult(result({}), [code]);
+    expect(a.correct).toBe(false);
+    expect(a.source).toBe('auto');
+  });
+
+  it('uses the test-run mark as automatic', () => {
+    const r = { ...result({ q3: answer }, { q3: true }), code_results: { q3: grade(true) } };
+    const [a] = gradeResult(r, [code]);
+    expect(a.correct).toBe(true);
+    expect(a.source).toBe('auto');
+  });
+
+  it('shows an admin change to the test-run mark as manual', () => {
+    const r = { ...result({ q3: answer }, { q3: true }), code_results: { q3: grade(false) } };
+    const [a] = gradeResult(r, [code]);
+    expect(a.correct).toBe(true);
+    expect(a.source).toBe('manual');
+  });
+});

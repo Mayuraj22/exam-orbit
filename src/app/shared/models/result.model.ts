@@ -1,3 +1,5 @@
+import { CodeGrade } from './code.model';
+
 export type ReviewStatus = 'cleared' | 'suspicious' | 'disqualified';
 
 export interface Result {
@@ -11,6 +13,8 @@ export interface Result {
   submitted_at: string;
   /** question id → marked correct? Filled by auto-grading and the admin. */
   graded_answers: Record<string, boolean> | null;
+  /** Coding questions: question id → test results (filled by the run-code Edge Function). */
+  code_results?: Record<string, CodeGrade> | null;
   is_fully_graded: boolean;
   /** 1 for the first attempt; increases after "Reset attempt". */
   attempt_number: number;
