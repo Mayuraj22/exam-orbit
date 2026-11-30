@@ -4,6 +4,18 @@ An online exam platform with webcam proctoring. Admins create exams, assign them
 and review the results. Candidates sign in, pass a camera check and take the exam while face
 detection runs in their browser.
 
+![ExamOrbit sign-in page](docs/screenshots/landing.webp)
+
+## Screenshots
+
+**Adding a coding question:** allowed languages, starter code and test cases
+
+![Coding question form](docs/screenshots/question-form.png)
+
+**Admin dashboard:** live exams, candidates, submissions and what needs attention
+
+![Admin dashboard](docs/screenshots/dashboard.png)
+
 ## Features
 
 **Admins**
