@@ -26,6 +26,7 @@ import { SupabaseService } from '../../../../core/services/supabase';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { CodeEditorComponent } from '../../../../shared/components/code-editor/code-editor.component';
 import { languageLabel } from '../../../../shared/models/code.model';
+import { AiGradeSuggestion } from '../../../../shared/models/ai.model';
 
 /**
  * The answers of one submission, for grading: MCQ answers are marked
@@ -104,6 +105,61 @@ export class ResultAnswersComponent {
       }
     });
   }
+
+  // --- AI grading suggestions (typed answers) -------------------------------
+  protected readonly suggesting = signal(false);
+  /** Suggestions fetched on this page, on top of those saved on the result. */
+  private readonly fetchedSuggestions = signal<Record<string, AiGradeSuggestion>>({});
+  protected readonly suggestions = computed<Record<string, AiGradeSuggestion>>(() => ({
+    ...(this.result()?.ai_grading ?? {}),
+    ...this.fetchedSuggestions(),
+  }));
+  /** Typed answers still to mark that have no suggestion yet. */
+  protected readonly canSuggest = computed(() =>
+    this.answers().some(
+      (a) =>
+        a.question.question_type === 'input' &&
+        a.correct === null &&
+        !this.suggestions()[a.question.id],
+    ),
+  );
+
+  protected async suggestGrades(): Promise<void> {
+    if (this.suggesting()) return;
+    this.suggesting.set(true);
+    try {
+      this.fetchedSuggestions.set(await this.api.suggestGrades(this.resultId()));
+    } catch (e) {
+      this.notify.error(e instanceof Error ? e.message : "Couldn't get suggestions.");
+    } finally {
+      this.suggesting.set(false);
+    }
+  }
+
+  /** Uses the AI's verdict as the mark (still saved only with "Save grading"). */
+  protected acceptSuggestion(questionId: string): void {
+    const s = this.suggestions()[questionId];
+    if (s && s.verdict !== 'unsure') this.mark(questionId, s.verdict === 'correct');
+  }
+
+  /** Marks every typed answer that has a clear suggestion and no mark yet. */
+  protected acceptAllSuggestions(): void {
+    for (const a of this.answers()) {
+      if (a.question.question_type === 'input' && a.correct === null) {
+        this.acceptSuggestion(a.question.id);
+      }
+    }
+  }
+
+  protected readonly acceptableCount = computed(
+    () =>
+      this.answers().filter(
+        (a) =>
+          a.question.question_type === 'input' &&
+          a.correct === null &&
+          ['correct', 'incorrect'].includes(this.suggestions()[a.question.id]?.verdict ?? ''),
+      ).length,
+  );
 
   protected readonly hasCode = computed(() =>
     this.answers().some((a) => a.question.question_type === 'code' && a.code?.answer),

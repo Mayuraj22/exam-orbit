@@ -7,6 +7,12 @@ import { Question } from '../../shared/models/question.model';
 import { Candidate, NewCandidate } from '../../shared/models/candidate.model';
 import { DEFAULT_RESULT_FIELDS, Result, ReviewStatus } from '../../shared/models/result.model';
 import { ProctoringEvent } from '../../shared/models/proctoring-event.model';
+import {
+  AI_ERROR_MESSAGES,
+  AiGradeSuggestion,
+  GenerateQuestionsRequest,
+  QuestionDraft,
+} from '../../shared/models/ai.model';
 
 type ExamInput = Omit<Exam, 'id' | 'created_at'>;
 type QuestionInput = Omit<Question, 'id'>;
@@ -337,6 +343,42 @@ export class SupabaseService {
       );
     }
     return (data as { graded?: number }).graded ?? 0;
+  }
+
+  /** Drafts questions with Gemini (ai-assist Edge Function). Nothing is saved. */
+  async generateQuestions(request: GenerateQuestionsRequest): Promise<QuestionDraft[]> {
+    const data = await this.invokeAi<{ questions: QuestionDraft[] }>({
+      action: 'generate_questions',
+      exam_id: request.examId,
+      topic: request.topic,
+      count: request.count,
+      difficulty: request.difficulty,
+      types: request.types,
+    });
+    return data.questions;
+  }
+
+  /** AI suggestions for typed answers that still need marking (stored on the result). */
+  async suggestGrades(resultId: string): Promise<Record<string, AiGradeSuggestion>> {
+    const data = await this.invokeAi<{ suggestions: Record<string, AiGradeSuggestion> }>({
+      action: 'suggest_grades',
+      result_id: resultId,
+    });
+    return data.suggestions;
+  }
+
+  /** Calls ai-assist and turns its statuses into readable errors. */
+  private async invokeAi<T>(body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await this.supabase.functions.invoke('ai-assist', { body });
+    const payload = error
+      ? await (error as { context?: Response }).context?.json?.().catch(() => null)
+      : data;
+    if (payload?.status === 'ok') return payload as T;
+    throw new Error(
+      AI_ERROR_MESSAGES[payload?.status as string] ??
+        payload?.error ??
+        "The AI request didn't work. Try again.",
+    );
   }
 
   /** Every proctoring event of one attempt, oldest first. */

@@ -310,3 +310,16 @@ textarea.mono {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 13px;
 }
+
+.questions-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+  }
+}

@@ -1,11 +1,17 @@
 <div class="question-form">
   <section class="questions-section" aria-labelledby="questions-heading">
-    <h3 id="questions-heading">
-      Questions
-      @if (questions().length) {
-        <span class="count">{{ questions().length }}</span>
-      }
-    </h3>
+    <div class="questions-heading-row">
+      <h3 id="questions-heading">
+        Questions
+        @if (questions().length) {
+          <span class="count">{{ questions().length }}</span>
+        }
+      </h3>
+      <button mat-stroked-button type="button" [disabled]="saving()" (click)="openGenerator()">
+        <mat-icon>auto_awesome</mat-icon>
+        Generate with AI
+      </button>
+    </div>
 
     @if (error(); as message) {
       <div class="error-banner" role="alert">

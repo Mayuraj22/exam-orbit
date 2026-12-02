@@ -1,0 +1,153 @@
+<h2 mat-dialog-title>
+  <mat-icon class="title-icon">auto_awesome</mat-icon> Generate questions with AI
+</h2>
+
+<mat-dialog-content>
+  @if (!drafts().length) {
+    <form class="request" (ngSubmit)="generate()">
+      <mat-form-field class="full-width">
+        <mat-label>Topic</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          name="topic"
+          [ngModel]="topic()"
+          (ngModelChange)="topic.set($event)"
+          placeholder="e.g. JavaScript closures and scope, for junior developers"
+          maxlength="500"
+          required
+        ></textarea>
+        <mat-hint>Be specific: subject, level and anything to focus on.</mat-hint>
+      </mat-form-field>
+
+      <div class="row">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Questions</mat-label>
+          <mat-select name="count" [ngModel]="count()" (ngModelChange)="count.set($event)">
+            @for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track n) {
+              <mat-option [value]="n">{{ n }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-button-toggle-group
+          [value]="difficulty()"
+          (change)="difficulty.set($event.value)"
+          aria-label="Difficulty"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="easy">Easy</mat-button-toggle>
+          <mat-button-toggle value="medium">Medium</mat-button-toggle>
+          <mat-button-toggle value="hard">Hard</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+
+      <fieldset class="types">
+        <legend>Question types</legend>
+        @for (type of allTypes; track type) {
+          <mat-checkbox
+            [checked]="types().includes(type)"
+            (change)="toggleType(type, $event.checked)"
+          >
+            {{ typeLabels[type] }}
+          </mat-checkbox>
+        }
+      </fieldset>
+    </form>
+  } @else {
+    <p class="review-hint">
+      Check each draft before adding it. Untick any you don't want; you can edit them after adding.
+    </p>
+    <ol class="drafts">
+      @for (d of drafts(); track $index; let i = $index) {
+        <li [class.unselected]="!selected().has(i)">
+          <div class="draft-header">
+            <mat-checkbox
+              [checked]="selected().has(i)"
+              (change)="toggleDraft(i)"
+              [attr.aria-label]="'Add question ' + (i + 1)"
+            />
+            <span
+              class="status-chip"
+              [class.mcq]="d.question_type === 'mcq'"
+              [class.input]="d.question_type === 'input'"
+              [class.code]="d.question_type === 'code'"
+              >{{ typeLabels[d.question_type] }}</span
+            >
+          </div>
+          <p class="draft-text">{{ d.question_text }}</p>
+
+          @if (d.question_type === 'mcq') {
+            <ul class="options">
+              @for (o of d.options ?? []; track o.id) {
+                <li [class.correct]="isCorrect(d, o.id)">
+                  <mat-icon inline>{{
+                    isCorrect(d, o.id) ? 'check_circle' : 'radio_button_unchecked'
+                  }}</mat-icon>
+                  {{ o.text }}
+                </li>
+              }
+            </ul>
+          } @else if (d.question_type === 'input') {
+            <p class="answer"><mat-icon inline>check_circle</mat-icon> {{ d.correct_answer }}</p>
+          } @else {
+            <p class="meta">
+              <mat-icon inline>code</mat-icon>
+              @for (l of d.code_languages ?? []; track l; let last = $last) {
+                {{ languageLabel(l) }}{{ last ? '' : ', ' }}
+              }
+            </p>
+            <table class="cases">
+              <thead>
+                <tr>
+                  <th>Input</th>
+                  <th>Expected output</th>
+                  <th>Shown</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of d.test_cases ?? []; track c.id) {
+                  <tr>
+                    <td>
+                      <pre>{{ c.input || '(none)' }}</pre>
+                    </td>
+                    <td>
+                      <pre>{{ c.expected_output }}</pre>
+                    </td>
+                    <td>{{ c.is_sample ? 'Yes' : 'Hidden' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </li>
+      }
+    </ol>
+  }
+
+  @if (generating()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Generating questions" />
+    <p class="hint">Writing questions… this can take up to a minute.</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert"><mat-icon inline>error_outline</mat-icon> {{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="dialogRef.close()">Cancel</button>
+  @if (!drafts().length) {
+    <button mat-flat-button type="button" [disabled]="!canGenerate()" (click)="generate()">
+      <mat-icon>auto_awesome</mat-icon>
+      Generate
+    </button>
+  } @else {
+    <button mat-button type="button" (click)="drafts.set([])">
+      <mat-icon>arrow_back</mat-icon>
+      Change request
+    </button>
+    <button mat-flat-button type="button" [disabled]="!selected().size" (click)="add()">
+      Add {{ selected().size }} question{{ selected().size === 1 ? '' : 's' }}
+    </button>
+  }
+</mat-dialog-actions>

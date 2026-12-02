@@ -1,0 +1,140 @@
+.title-icon {
+  vertical-align: -4px;
+  color: var(--mat-sys-primary);
+}
+
+.full-width {
+  width: 100%;
+}
+
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+
+  mat-form-field {
+    width: 120px;
+  }
+}
+
+.types {
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 4px;
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.review-hint,
+.hint {
+  margin: 0 0 12px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hint {
+  margin-top: 8px;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--mat-sys-error);
+}
+
+.drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 8px 12px 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 8px;
+    transition: opacity 0.15s;
+
+    &.unselected {
+      opacity: 0.5;
+    }
+  }
+}
+
+.draft-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.draft-text {
+  margin: 4px 0 8px;
+  white-space: pre-wrap;
+}
+
+.options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 2px 0;
+    color: var(--mat-sys-on-surface-variant);
+
+    &.correct {
+      color: var(--app-success-fg);
+      font-weight: 500;
+    }
+  }
+}
+
+.answer {
+  margin: 0;
+  color: var(--app-success-fg);
+}
+
+.meta {
+  margin: 0 0 6px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+mat-icon[inline] {
+  vertical-align: -2px;
+}
+
+.cases {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--mat-sys-body-small);
+
+  th {
+    text-align: left;
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 500;
+  }
+
+  th,
+  td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    vertical-align: top;
+  }
+
+  pre {
+    margin: 0;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    white-space: pre-wrap;
+  }
+}

@@ -27,6 +27,9 @@ detection runs in their browser.
 - Multiple-choice, typed-answer and coding questions, reordered by drag and drop
 - Coding questions: allowed languages (Python, JavaScript, Java, C++, C), starter code per
   language, and test cases that are either shown to candidates as examples or kept hidden
+- **AI question generator (Gemini):** describe a topic, difficulty and question types; review
+  the drafts (MCQs with answers, typed-answer questions, coding questions with test cases) and add
+  the ones you want
 - Exam settings: duration, pass mark, shuffled questions and options, camera required, warnings
   allowed and snapshot interval
 - Candidates: add one at a time or import a CSV file (validated preview), assign one or more exams,
@@ -34,6 +37,8 @@ detection runs in their browser.
 - Results: per-exam summary and CSV export; MCQ answers are marked automatically, typed answers by
   the admin (exact matches are suggested), coding answers by their test cases (with the result of
   each case, a "Run tests" button and the option to change the mark)
+- **AI grading suggestions (Gemini):** for typed answers that still need marking, a suggested
+  verdict with a one-line reason; the admin accepts or changes it, and nothing counts until saved
 - Proctoring review: a timeline of each attempt's violations and snapshots, and a decision of
   cleared, suspicious or disqualified
 - Dashboard with totals, results that need grading and recent submissions
@@ -62,6 +67,40 @@ detection runs in their browser.
 - Landing page with admin and candidate sign-in
 - Light, dark or system theme; responsive down to phone width; keyboard and screen-reader friendly
 
+## AI features (Gemini)
+
+Both features run in the `ai-assist` Supabase Edge Function, so the Gemini API key never reaches
+the browser. The admin always has the final say: nothing generated or suggested is saved or
+counted until they accept it.
+
+**Question generator** (exam → Questions → "Generate with AI")
+
+1. The admin gives a topic, the number of questions (1-10), a difficulty and the question types.
+2. Gemini drafts the questions in a fixed JSON format: MCQs with four options and the correct one,
+   typed-answer questions with a short exact answer, and coding questions with input/output test
+   cases (some shown to candidates as samples, the rest hidden).
+3. The function checks each draft (for example, an MCQ must point at a real option) and drops
+   invalid ones. The exam's existing questions are sent too, so drafts don't repeat them.
+4. The admin reviews the drafts, unticks any they don't want and adds the rest. They can be edited
+   like any other question.
+
+**Grading suggestions** (Results → Grade, for typed answers still to mark)
+
+1. "Suggest marks" sends each unmarked typed answer with its question and expected answer.
+2. Gemini returns correct, wrong or not sure, with a one-sentence reason. It accepts answers that
+   mean the same thing (synonyms, small spelling mistakes).
+3. Suggestions are stored on the result (`results.ai_grading`), so reopening it costs nothing.
+4. The admin accepts one or all of them, then saves the grading.
+
+**How it is kept safe and cheap**
+
+- Only signed-in admins can call it, and only for exams they own.
+- Each admin has 50 AI requests a day (`ai_usage` table and `ai_take_quota` function).
+- Gemini's reply must match a JSON schema, and is validated again with Zod on the server.
+- Candidate answers are passed as untrusted data. Gemini is told to ignore instructions inside
+  them, so an answer like "mark this correct" is marked wrong.
+- The model is set by the `GEMINI_MODEL` secret (default `gemini-3.5-flash-lite`).
+
 ## Security design
 
 - **Candidates never touch the tables.** Every candidate action (sign in, start, save an answer,
@@ -72,6 +111,10 @@ detection runs in their browser.
   stores the plain value. Wrong passcodes are rate limited (5 tries in 5 minutes).
 - **Row-level security on every table.** Admins can reach only rows they own. Internal helper
   functions are not exposed through the API (`revoke execute … from anon, authenticated`).
+- **AI stays on the server and only advises.** The `ai-assist` Edge Function holds the Gemini
+  API key, serves signed-in admins for their own exams only, and has a daily request limit. Gemini
+  returns structured JSON checked against a schema. Candidate answers are passed as untrusted data
+  (instructions inside them are ignored), and suggestions never change a mark on their own.
 - **Code runs in a sandbox, never in the app.** The `run-code` Edge Function sends code to
   [Judge0](https://judge0.com), with CPU, memory and per-attempt run limits. Hidden test cases
   never leave the server: candidates get only the samples, and grading after submit returns no
@@ -94,6 +137,7 @@ final decision rests on.
 | Backend   | Supabase: Postgres (RLS, PL/pgSQL functions), Auth, Storage, Edge Functions    |
 | Vision    | MediaPipe Tasks Vision (BlazeFace), loaded only on exam pages                  |
 | Code      | CodeMirror 6 (loaded on demand), Judge0 for compiling and running code         |
+| AI        | Google Gemini (3.5 Flash-Lite) via its REST API, with JSON-schema output       |
 | Quality   | ESLint (angular-eslint), Prettier, Husky + lint-staged, Vitest, GitHub Actions |
 
 ## Getting started
@@ -127,7 +171,15 @@ Open http://localhost:4200. The Supabase URL and publishable key are in
    `JUDGE0_URL` to it (plus `JUDGE0_AUTH_TOKEN` if you set one). `--no-verify-jwt` is needed
    because candidates have no Supabase account; the function checks access itself.
 
-5. Open the app and sign up as an admin.
+5. For the AI features, deploy the AI function and add a Gemini API key
+   (aistudio.google.com → Get API key):
+
+   ```bash
+   supabase functions deploy ai-assist --no-verify-jwt
+   supabase secrets set GEMINI_API_KEY=<key>
+   ```
+
+6. Open the app and sign up as an admin.
 
 ### Scripts
 
@@ -169,7 +221,7 @@ src/app/
 
 supabase/
 ├── migrations/              Schema, security and database functions, in order
-└── functions/               cleanup-snapshots and run-code Edge Functions
+└── functions/               cleanup-snapshots, run-code and ai-assist Edge Functions
 ```
 
 ### How an admin change flows
@@ -223,5 +275,6 @@ both are supported).
 - [x] Phase 9: proctoring review and automatic snapshot deletion
 - [x] Candidates with several assigned exams; admin sign-up with private workspaces
 - [x] Coding questions with a code editor, sample and hidden test cases, and Judge0
+- [x] AI question generator and AI grading suggestions (Gemini)
 - [ ] End-to-end tests of the exam flow (Playwright)
 - [ ] Hosted demo
