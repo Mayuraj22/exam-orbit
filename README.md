@@ -294,5 +294,4 @@ both are supported).
 - [x] Coding questions with a code editor, sample and hidden test cases, and Judge0
 - [x] AI question generator and AI grading suggestions (Gemini)
 - [x] Question bank, exam calendar with opening times, activity log and settings
-- [ ] End-to-end tests of the exam flow (Playwright)
 - [ ] Hosted demo
