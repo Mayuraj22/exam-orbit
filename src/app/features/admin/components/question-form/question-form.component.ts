@@ -58,6 +58,12 @@ import {
   starterFor,
 } from '../../../../shared/models/code.model';
 import { CodeEditorComponent } from '../../../../shared/components/code-editor/code-editor.component';
+import { MatDialog } from '@angular/material/dialog';
+import { QuestionDraft } from '../../../../shared/models/ai.model';
+import {
+  GenerateQuestionsData,
+  GenerateQuestionsDialogComponent,
+} from './generate-questions-dialog.component';
 
 /** `id` is empty for options added in this form; kept for existing ones so answers stay valid. */
 type OptionGroup = FormGroup<{ id: FormControl<string>; text: FormControl<string> }>;
@@ -118,6 +124,7 @@ export class QuestionFormComponent implements OnInit {
   private readonly store = inject(Store);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
   private readonly formSection = viewChild<ElementRef<HTMLElement>>('formSection');
 
   private readonly allQuestions = this.store.selectSignal(selectQuestions);
@@ -365,6 +372,27 @@ export class QuestionFormComponent implements OnInit {
       if (code?.trim() && code !== template) result[language] = code;
     }
     return result;
+  }
+
+  /** "Generate with AI": adds the drafts the admin picked, after the existing questions. */
+  protected openGenerator(): void {
+    this.dialog
+      .open<GenerateQuestionsDialogComponent, GenerateQuestionsData, QuestionDraft[]>(
+        GenerateQuestionsDialogComponent,
+        { data: { examId: this.examId() }, width: '760px', maxWidth: '96vw', maxHeight: '90vh' },
+      )
+      .afterClosed()
+      .pipe(filter((drafts): drafts is QuestionDraft[] => !!drafts?.length))
+      .subscribe((drafts) => {
+        const start = this.questions().reduce((max, q) => Math.max(max, q.order_index), -1) + 1;
+        drafts.forEach((draft, i) =>
+          this.store.dispatch(
+            AdminExamsActions.createQuestion({
+              question: { ...draft, exam_id: this.examId(), order_index: start + i },
+            }),
+          ),
+        );
+      });
   }
 
   /** Drag-and-drop: apply the new order (optimistically) and save it. */

@@ -23,6 +23,37 @@
       </div>
     </div>
 
+    @if (canSuggest() || acceptableCount()) {
+      <div class="ai-bar">
+        <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+        <span class="ai-text">
+          @if (canSuggest()) {
+            Let AI suggest marks for the typed answers that still need marking.
+          } @else {
+            AI suggestions are ready. Check them, then accept.
+          }
+        </span>
+        @if (canSuggest()) {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="suggesting()"
+            (click)="suggestGrades()"
+          >
+            @if (suggesting()) {
+              <mat-spinner diameter="18" />
+            }
+            Suggest marks
+          </button>
+        }
+        @if (acceptableCount()) {
+          <button mat-button type="button" (click)="acceptAllSuggestions()">
+            Accept {{ acceptableCount() }} suggestion{{ acceptableCount() === 1 ? '' : 's' }}
+          </button>
+        }
+      </div>
+    }
+
     @if (questionsLoading() && answers().length === 0) {
       <mat-progress-bar mode="indeterminate" aria-label="Loading questions" />
     }
@@ -140,6 +171,30 @@
               <dt>Correct answer</dt>
               <dd>{{ a.correctText || '—' }}</dd>
             </dl>
+          }
+
+          @if (a.question.question_type === 'input' && suggestions()[a.question.id]; as s) {
+            <div class="ai-suggestion" [class]="'verdict-' + s.verdict">
+              <mat-icon inline aria-hidden="true">auto_awesome</mat-icon>
+              <span>
+                <strong
+                  >AI suggests:
+                  {{
+                    s.verdict === 'correct'
+                      ? 'correct'
+                      : s.verdict === 'incorrect'
+                        ? 'wrong'
+                        : 'not sure'
+                  }}.</strong
+                >
+                {{ s.reason }}
+              </span>
+              @if (s.verdict !== 'unsure' && a.correct === null) {
+                <button mat-button type="button" (click)="acceptSuggestion(a.question.id)">
+                  Accept
+                </button>
+              }
+            </div>
           }
 
           @if (a.source === 'suggested') {

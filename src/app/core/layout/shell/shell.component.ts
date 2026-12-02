@@ -17,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { ThemePreference, ThemeService } from '../../services/theme.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
+import { AdminSettingsService } from '../../services/admin-settings.service';
 
 interface NavItem {
   label: string;
@@ -63,6 +64,12 @@ export class ShellComponent {
       activeFor: ['/admin/exams', '/admin/exams/'],
     },
     {
+      label: 'Question bank',
+      icon: 'quiz',
+      route: '/admin/question-bank',
+      activeFor: ['/admin/question-bank'],
+    },
+    {
       label: 'Candidates',
       icon: 'groups',
       route: '/admin/candidates',
@@ -73,6 +80,24 @@ export class ShellComponent {
       icon: 'insights',
       route: '/admin/results',
       activeFor: ['/admin/results', '/admin/results/'],
+    },
+    {
+      label: 'Calendar',
+      icon: 'calendar_month',
+      route: '/admin/calendar',
+      activeFor: ['/admin/calendar'],
+    },
+    {
+      label: 'Activity log',
+      icon: 'history',
+      route: '/admin/activity',
+      activeFor: ['/admin/activity'],
+    },
+    {
+      label: 'Settings',
+      icon: 'settings',
+      route: '/admin/settings',
+      activeFor: ['/admin/settings'],
     },
   ];
 
@@ -95,10 +120,18 @@ export class ShellComponent {
   private readonly router = inject(Router);
 
   protected readonly email = this.auth.email;
+  private readonly settings = inject(AdminSettingsService);
+  /** Workspace name from Settings, shown in the toolbar. */
+  protected readonly workspaceName = this.settings.workspaceName;
   /** "jo" from joy@gmail.com, for the avatar. */
   protected readonly initials = computed(() =>
     (this.email() ?? '?').split('@')[0].slice(0, 2).toUpperCase(),
   );
+
+  constructor() {
+    // A fresh load per admin session (another admin may have signed in before).
+    void this.settings.load(true);
+  }
 
   protected async signOut(): Promise<void> {
     await this.auth.signOut();

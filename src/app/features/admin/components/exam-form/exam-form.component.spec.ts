@@ -1,5 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ExamFormComponent, ExamFormValue } from './exam-form.component';
+import {
+  ExamFormComponent,
+  ExamFormValue,
+  fromLocalInput,
+  toLocalInput,
+} from './exam-form.component';
 import { DEFAULT_EXAM_SETTINGS, Exam } from '../../../../shared/models/exam.model';
 
 describe('ExamFormComponent', () => {
@@ -134,5 +139,18 @@ describe('ExamFormComponent', () => {
       await fixture.whenStable();
       expect(el.textContent).toContain('Warnings before auto-submit');
     });
+  });
+});
+
+describe('schedule inputs', () => {
+  it('round-trips a time through the datetime-local format', () => {
+    const iso = new Date(2026, 11, 3, 9, 30).toISOString();
+    expect(toLocalInput(iso)).toBe('2026-12-03T09:30');
+    expect(fromLocalInput(toLocalInput(iso))).toBe(iso);
+  });
+
+  it('treats empty values as no limit', () => {
+    expect(toLocalInput(null)).toBe('');
+    expect(fromLocalInput('')).toBeNull();
   });
 });

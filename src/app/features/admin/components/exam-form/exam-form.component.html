@@ -37,6 +37,29 @@
   </mat-form-field>
 
   @if (showSettings()) {
+    <section class="settings-group" aria-labelledby="schedule-heading">
+      <h3 id="schedule-heading"><mat-icon aria-hidden="true">event</mat-icon> Schedule</h3>
+      <div class="schedule">
+        <mat-form-field>
+          <mat-label>Opens</mat-label>
+          <input matInput type="datetime-local" formControlName="opens_at" />
+          <mat-hint>Empty = as soon as it's published</mat-hint>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Closes</mat-label>
+          <input matInput type="datetime-local" formControlName="closes_at" />
+          <mat-hint>Empty = no end</mat-hint>
+        </mat-form-field>
+      </div>
+      @if (form.hasError('window')) {
+        <p class="schedule-error" role="alert">The exam must close after it opens.</p>
+      }
+      <p class="schedule-note">
+        Candidates can only start the exam in this window. Someone who started before it closes can
+        still finish.
+      </p>
+    </section>
+
     <section class="settings-group" aria-labelledby="scoring-heading">
       <h3 id="scoring-heading"><mat-icon aria-hidden="true">grading</mat-icon> Scoring</h3>
       <mat-form-field class="pass-field">

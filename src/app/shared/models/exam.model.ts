@@ -32,4 +32,8 @@ export interface Exam extends ExamSettings {
   duration_minutes: number;
   is_published: boolean;
   created_at: string;
+  /** Candidates can start the exam from this time (null = any time). */
+  opens_at?: string | null;
+  /** ...until this time (null = no end). An attempt in progress may finish. */
+  closes_at?: string | null;
 }

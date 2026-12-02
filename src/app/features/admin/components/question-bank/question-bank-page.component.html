@@ -1,0 +1,173 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Question bank</h1>
+      <p>Every question from your exams. Tag them, find them, and reuse them in other exams.</p>
+    </div>
+  </header>
+
+  <mat-card appearance="outlined" class="filters">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Search questions or tags</mat-label>
+      <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Type</mat-label>
+      <mat-select [value]="type()" (selectionChange)="type.set($event.value)">
+        <mat-option value="">All types</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabels[t] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Exam</mat-label>
+      <mat-select [value]="examId()" (selectionChange)="examId.set($event.value)">
+        <mat-option value="">All exams</mat-option>
+        @for (e of exams(); track e.id) {
+          <mat-option [value]="e.id">{{ e.title }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Tag</mat-label>
+      <mat-select [value]="tag()" (selectionChange)="tag.set($event.value)">
+        <mat-option value="">All tags</mat-option>
+        @for (t of allTags(); track t) {
+          <mat-option [value]="t">{{ t }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </mat-card>
+
+  @if (selected().size) {
+    <div class="copy-bar" role="region" aria-label="Copy selected questions">
+      <strong>{{ selected().size }} selected</strong>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Copy to exam</mat-label>
+        <mat-select [value]="targetExamId()" (selectionChange)="targetExamId.set($event.value)">
+          @for (e of exams(); track e.id) {
+            <mat-option [value]="e.id">{{ e.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!targetExamId() || copying()"
+        (click)="copySelected()"
+      >
+        @if (copying()) {
+          <mat-spinner diameter="18" />
+        } @else {
+          <mat-icon>content_copy</mat-icon>
+        }
+        Copy
+      </button>
+      <button mat-button type="button" (click)="clearSelection()">Clear</button>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button mat-button type="button" (click)="load()">Try again</button>
+    </div>
+  }
+
+  <mat-card appearance="outlined" class="list-card">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading questions" />
+    }
+    @if (filtered().length) {
+      <div class="list-head">
+        <mat-checkbox
+          [checked]="allFilteredSelected()"
+          [indeterminate]="selected().size > 0 && !allFilteredSelected()"
+          (change)="toggleAll()"
+          >Select all</mat-checkbox
+        >
+        <span class="count"
+          >{{ filtered().length }} of {{ questions().length }} question{{
+            questions().length === 1 ? '' : 's'
+          }}</span
+        >
+      </div>
+    }
+    <ul class="questions">
+      @for (q of filtered(); track q.id) {
+        <li [class.selected]="selected().has(q.id)">
+          <mat-checkbox
+            [checked]="selected().has(q.id)"
+            (change)="toggle(q.id)"
+            [attr.aria-label]="'Select: ' + q.question_text"
+          />
+          <div class="body">
+            <div class="top">
+              <span
+                class="status-chip"
+                [class.mcq]="q.question_type === 'mcq'"
+                [class.input]="q.question_type === 'input'"
+                [class.code]="q.question_type === 'code'"
+                >{{ typeLabels[q.question_type] }}</span
+              >
+              @if (q.exam; as exam) {
+                <a class="exam" [routerLink]="['/admin/exams', exam.id]">{{ exam.title }}</a>
+              }
+            </div>
+            <p class="text">{{ q.question_text }}</p>
+            @if (answerPreview(q); as answer) {
+              <p class="answer"><mat-icon inline>check_circle</mat-icon> {{ answer }}</p>
+            }
+            @if (editingId() === q.id) {
+              <form class="tag-edit" (ngSubmit)="saveTags(q)">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Tags (comma separated)</mat-label>
+                  <input
+                    matInput
+                    name="tags"
+                    [ngModel]="tagDraft()"
+                    (ngModelChange)="tagDraft.set($event)"
+                    placeholder="e.g. arrays, easy"
+                    (keydown.escape)="editingId.set(null)"
+                  />
+                </mat-form-field>
+                <button mat-flat-button type="submit">Save</button>
+                <button mat-button type="button" (click)="editingId.set(null)">Cancel</button>
+              </form>
+            } @else {
+              <div class="tags">
+                @for (t of q.tags ?? []; track t) {
+                  <button type="button" class="tag" (click)="tag.set(t)" [title]="'Show ' + t">
+                    #{{ t }}
+                  </button>
+                }
+                <button mat-button type="button" class="edit-tags" (click)="editTags(q)">
+                  <mat-icon>sell</mat-icon> {{ q.tags?.length ? 'Edit tags' : 'Add tags' }}
+                </button>
+              </div>
+            }
+          </div>
+        </li>
+      } @empty {
+        @if (!loading()) {
+          <li class="empty-state">
+            <mat-icon>quiz</mat-icon>
+            @if (questions().length) {
+              <h3>No questions match</h3>
+              <button mat-stroked-button type="button" (click)="clearFilters()">
+                Clear filters
+              </button>
+            } @else {
+              <h3>No questions yet</h3>
+              <p>Questions you add to exams (or generate with AI) show up here.</p>
+            }
+          </li>
+        }
+      }
+    </ul>
+  </mat-card>
+</div>

@@ -283,3 +283,56 @@ mat-spinner {
 .failed .case-header mat-icon {
   color: var(--mat-sys-error);
 }
+
+/* AI grading suggestions */
+.ai-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+
+  > mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .ai-text {
+    flex: 1;
+    min-width: 200px;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.ai-suggestion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border-left: 3px solid var(--mat-sys-outline);
+  background: var(--mat-sys-surface-container);
+  font: var(--mat-sys-body-small);
+
+  span {
+    flex: 1;
+  }
+
+  &.verdict-correct {
+    border-left-color: var(--app-success-fg);
+  }
+  &.verdict-incorrect {
+    border-left-color: var(--mat-sys-error);
+  }
+  &.verdict-unsure {
+    border-left-color: var(--app-warning-fg);
+  }
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+}

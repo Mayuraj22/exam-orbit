@@ -1,3 +1,4 @@
+import { AiGradeSuggestion } from './ai.model';
 import { CodeGrade } from './code.model';
 
 export type ReviewStatus = 'cleared' | 'suspicious' | 'disqualified';
@@ -15,6 +16,8 @@ export interface Result {
   graded_answers: Record<string, boolean> | null;
   /** Coding questions: question id → test results (filled by the run-code Edge Function). */
   code_results?: Record<string, CodeGrade> | null;
+  /** Typed answers: AI suggestions (ai-assist Edge Function). Never a mark by itself. */
+  ai_grading?: Record<string, AiGradeSuggestion> | null;
   is_fully_graded: boolean;
   /** 1 for the first attempt; increases after "Reset attempt". */
   attempt_number: number;

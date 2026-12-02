@@ -59,6 +59,38 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Review submission · ExamOrbit',
       },
       {
+        path: 'question-bank',
+        loadComponent: () =>
+          import('./components/question-bank/question-bank-page.component').then(
+            (m) => m.QuestionBankPageComponent,
+          ),
+        title: 'Question bank · ExamOrbit',
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./components/calendar/calendar-page.component').then(
+            (m) => m.CalendarPageComponent,
+          ),
+        title: 'Calendar · ExamOrbit',
+      },
+      {
+        path: 'activity',
+        loadComponent: () =>
+          import('./components/activity/activity-page.component').then(
+            (m) => m.ActivityPageComponent,
+          ),
+        title: 'Activity log · ExamOrbit',
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./components/settings/settings-page.component').then(
+            (m) => m.SettingsPageComponent,
+          ),
+        title: 'Settings · ExamOrbit',
+      },
+      {
         path: 'results',
         loadComponent: () =>
           import('./components/pages/results-page.component').then((m) => m.ResultsPageComponent),

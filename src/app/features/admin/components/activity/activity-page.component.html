@@ -1,0 +1,72 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Activity log</h1>
+      <p>Every change in your workspace: who did what, and when.</p>
+    </div>
+  </header>
+
+  <mat-chip-listbox
+    class="filters"
+    aria-label="Filter by type"
+    [value]="type()"
+    (change)="setType($event.value ?? null)"
+    hideSingleSelectionIndicator
+  >
+    @for (f of filters; track f.label) {
+      <mat-chip-option [value]="f.value" [selected]="type() === f.value">{{
+        f.label
+      }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+
+  @if (error(); as message) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button mat-button type="button" (click)="load(true)">Try again</button>
+    </div>
+  }
+
+  <mat-card appearance="outlined" class="log">
+    @if (loading() && !entries().length) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading activity" />
+    }
+    @for (group of days(); track group.day) {
+      <h2 class="day">{{ isToday(group.day) ? 'Today' : (group.day | date: 'EEEE, d MMMM y') }}</h2>
+      <ol class="entries">
+        @for (e of group.entries; track e.id) {
+          <li [class]="'type-' + e.entity_type" [class.deleted]="e.action === 'deleted'">
+            <span class="icon" aria-hidden="true"
+              ><mat-icon>{{ icon(e) }}</mat-icon></span
+            >
+            <span class="text">
+              @if (link(e); as route) {
+                <a [routerLink]="route">{{ e.summary }}</a>
+              } @else {
+                {{ e.summary }}
+              }
+              <span class="meta">{{ actor(e) }} · {{ e.created_at | date: 'shortTime' }}</span>
+            </span>
+          </li>
+        }
+      </ol>
+    } @empty {
+      @if (!loading() && !error()) {
+        <div class="empty-state">
+          <mat-icon>history</mat-icon>
+          <h3>Nothing here yet</h3>
+          <p>Changes to exams, questions, candidates and results will show up here.</p>
+        </div>
+      }
+    }
+    @if (hasMore()) {
+      <div class="more">
+        <button mat-stroked-button type="button" [disabled]="loading()" (click)="load()">
+          Load older
+        </button>
+      </div>
+    }
+  </mat-card>
+</div>

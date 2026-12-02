@@ -1,0 +1,140 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1>Settings</h1>
+      <p>Your workspace, defaults for new exams, appearance and account.</p>
+    </div>
+    <button mat-flat-button type="button" [disabled]="loading() || saving()" (click)="save()">
+      @if (saving()) {
+        <mat-spinner diameter="18" />
+      } @else {
+        <mat-icon>save</mat-icon>
+      }
+      Save settings
+    </button>
+  </header>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading settings" />
+  } @else {
+    <div class="grid">
+      <mat-card appearance="outlined" class="card">
+        <h2><mat-icon aria-hidden="true">badge</mat-icon> Workspace</h2>
+        <mat-form-field class="full-width">
+          <mat-label>Workspace name</mat-label>
+          <input
+            matInput
+            maxlength="80"
+            [ngModel]="workspaceName()"
+            (ngModelChange)="workspaceName.set($event)"
+            placeholder="e.g. Acme hiring team"
+          />
+          <mat-hint>Shown at the top of the admin console.</mat-hint>
+        </mat-form-field>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card">
+        <h2><mat-icon aria-hidden="true">palette</mat-icon> Appearance</h2>
+        <mat-button-toggle-group
+          [value]="theme.preference()"
+          (change)="setTheme($event.value)"
+          aria-label="Theme"
+          hideSingleSelectionIndicator
+        >
+          <mat-button-toggle value="light"><mat-icon>light_mode</mat-icon> Light</mat-button-toggle>
+          <mat-button-toggle value="dark"><mat-icon>dark_mode</mat-icon> Dark</mat-button-toggle>
+          <mat-button-toggle value="system"
+            ><mat-icon>brightness_auto</mat-icon> System</mat-button-toggle
+          >
+        </mat-button-toggle-group>
+        <p class="hint">Saved in this browser.</p>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card wide">
+        <h2><mat-icon aria-hidden="true">tune</mat-icon> Defaults for new exams</h2>
+        <p class="hint">New exams start with these settings. You can change them per exam.</p>
+        <div class="defaults">
+          <mat-form-field>
+            <mat-label>Pass mark (%)</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              max="100"
+              [ngModel]="defaults().pass_mark"
+              (ngModelChange)="setPassMark($event)"
+            />
+            <mat-hint>Empty = no pass mark</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Warnings allowed</mat-label>
+            <mat-select
+              [value]="defaults().max_warnings"
+              (selectionChange)="setDefault('max_warnings', $event.value)"
+            >
+              @for (n of warningOptions; track n) {
+                <mat-option [value]="n">{{ n }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Webcam snapshots</mat-label>
+            <mat-select
+              [value]="defaults().snapshot_interval_seconds"
+              (selectionChange)="setDefault('snapshot_interval_seconds', $event.value)"
+            >
+              @for (o of intervalOptions; track o.value) {
+                <mat-option [value]="o.value">{{ o.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="toggles">
+          <mat-slide-toggle
+            [checked]="defaults().camera_required"
+            (change)="setDefault('camera_required', $event.checked)"
+            >Require the webcam</mat-slide-toggle
+          >
+          <mat-slide-toggle
+            [checked]="defaults().shuffle_questions"
+            (change)="setDefault('shuffle_questions', $event.checked)"
+            >Shuffle questions</mat-slide-toggle
+          >
+          <mat-slide-toggle
+            [checked]="defaults().shuffle_options"
+            (change)="setDefault('shuffle_options', $event.checked)"
+            >Shuffle MCQ options</mat-slide-toggle
+          >
+        </div>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card">
+        <h2><mat-icon aria-hidden="true">auto_awesome</mat-icon> AI usage today</h2>
+        @if (aiUsed() === null) {
+          <p class="hint">Not available yet.</p>
+        } @else {
+          <p class="usage">
+            <strong>{{ aiUsed() }}</strong> of {{ aiLimit }} requests
+          </p>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="aiPercent()"
+            aria-label="AI requests used"
+          />
+          <p class="hint">Question generation and grading suggestions. Resets daily (UTC).</p>
+        }
+      </mat-card>
+
+      <mat-card appearance="outlined" class="card">
+        <h2><mat-icon aria-hidden="true">account_circle</mat-icon> Account</h2>
+        <p class="account">
+          <span class="hint">Signed in as</span><br />
+          <strong>{{ email() }}</strong>
+        </p>
+        <button mat-stroked-button type="button" (click)="signOut()">
+          <mat-icon>logout</mat-icon> Sign out
+        </button>
+      </mat-card>
+    </div>
+  }
+</div>
