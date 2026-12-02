@@ -1,12 +1,19 @@
 import { Injectable } from '@angular/core';
 import { createClient, PostgrestError, SupabaseClient } from '@supabase/supabase-js';
-import { from, map, Observable } from 'rxjs';
+import { from, map, Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { DEFAULT_EXAM_SETTINGS, Exam, NewExam } from '../../shared/models/exam.model';
 import { Question } from '../../shared/models/question.model';
 import { Candidate, NewCandidate } from '../../shared/models/candidate.model';
 import { DEFAULT_RESULT_FIELDS, Result, ReviewStatus } from '../../shared/models/result.model';
 import { ProctoringEvent } from '../../shared/models/proctoring-event.model';
+import {
+  ActivityEntity,
+  ActivityEntry,
+  AdminSettings,
+  BankQuestion,
+  EMPTY_ADMIN_SETTINGS,
+} from '../../shared/models/workspace.model';
 import {
   AI_ERROR_MESSAGES,
   AiGradeSuggestion,
@@ -74,9 +81,21 @@ export class SupabaseService {
     );
   }
 
-  /** Accepts just the basics; settings not given use the database defaults. */
+  /**
+   * Accepts just the basics. Settings not given come from the admin's defaults
+   * (Settings page), then from the database defaults.
+   */
   createExam(exam: NewExam): Observable<Exam> {
-    return this.run<Exam>(this.supabase.from('exams').insert(exam).select().single()).pipe(
+    return from(this.getAdminSettings().catch(() => EMPTY_ADMIN_SETTINGS)).pipe(
+      switchMap(({ exam_defaults }) =>
+        this.run<Exam>(
+          this.supabase
+            .from('exams')
+            .insert({ ...exam_defaults, ...exam })
+            .select()
+            .single(),
+        ),
+      ),
       map(normalizeExam),
     );
   }
@@ -442,5 +461,84 @@ export class SupabaseService {
         .select()
         .single(),
     ).pipe(map(normalizeResult));
+  }
+
+  // Question bank -------------------------------------------------------------
+  /** Every question in the admin's exams, newest exams first. */
+  async getBankQuestions(): Promise<BankQuestion[]> {
+    return this.unwrap<BankQuestion[]>(
+      this.supabase
+        .from('questions')
+        .select('*, exam:exams(id, title, created_at)')
+        .order('exam_id')
+        .order('order_index'),
+    );
+  }
+
+  async setQuestionTags(id: string, tags: string[]): Promise<void> {
+    await this.unwrap(this.supabase.from('questions').update({ tags }).eq('id', id));
+  }
+
+  /** Copies questions to the end of another exam. Option ids are kept, so MCQ answers stay valid. */
+  async copyQuestionsToExam(questions: Question[], examId: string): Promise<number> {
+    const last = await this.unwrap<{ order_index: number }[]>(
+      this.supabase
+        .from('questions')
+        .select('order_index')
+        .eq('exam_id', examId)
+        .order('order_index', { ascending: false })
+        .limit(1),
+    );
+    const start = (last[0]?.order_index ?? -1) + 1;
+    const rows = questions.map((q, i) => {
+      const { id, exam, ...fields } = q as BankQuestion;
+      void id;
+      void exam;
+      return { ...fields, exam_id: examId, order_index: start + i };
+    });
+    await this.unwrap(this.supabase.from('questions').insert(rows));
+    return rows.length;
+  }
+
+  // Activity log --------------------------------------------------------------
+  /** Newest first; pass the last entry's created_at as `before` to load older ones. */
+  async getActivity(
+    options: { before?: string; type?: ActivityEntity | null; limit?: number } = {},
+  ): Promise<ActivityEntry[]> {
+    let query = this.supabase
+      .from('activity_log')
+      .select('id, actor_id, entity_type, entity_id, action, summary, created_at')
+      .order('created_at', { ascending: false })
+      .limit(options.limit ?? 50);
+    if (options.before) query = query.lt('created_at', options.before);
+    if (options.type) query = query.eq('entity_type', options.type);
+    return this.unwrap<ActivityEntry[]>(query);
+  }
+
+  // Settings ------------------------------------------------------------------
+  async getAdminSettings(): Promise<AdminSettings> {
+    const row = await this.unwrap<AdminSettings | null>(
+      this.supabase.from('admin_settings').select('workspace_name, exam_defaults').maybeSingle(),
+    );
+    return row ?? EMPTY_ADMIN_SETTINGS;
+  }
+
+  async saveAdminSettings(settings: AdminSettings): Promise<AdminSettings> {
+    return this.unwrap<AdminSettings>(
+      this.supabase
+        .from('admin_settings')
+        .upsert({ ...settings, updated_at: new Date().toISOString() })
+        .select('workspace_name, exam_defaults')
+        .single(),
+    );
+  }
+
+  /** AI requests used today by the signed-in admin. */
+  async getAiUsageToday(): Promise<number> {
+    const today = new Date().toISOString().slice(0, 10);
+    const row = await this.unwrap<{ requests: number } | null>(
+      this.supabase.from('ai_usage').select('requests').eq('day', today).maybeSingle(),
+    );
+    return row?.requests ?? 0;
   }
 }

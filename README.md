@@ -42,10 +42,20 @@ detection runs in their browser.
 - Proctoring review: a timeline of each attempt's violations and snapshots, and a decision of
   cleared, suspicious or disqualified
 - Dashboard with totals, results that need grading and recent submissions
+- **Question bank:** every question from every exam on one page; search, filter by type, exam
+  and tag, tag questions, and copy any selection into another exam
+- **Calendar:** optional opening and closing times per exam, shown on a month view with what is
+  upcoming, open now or closed. Candidates can only start an exam inside its window (enforced in
+  the database)
+- **Activity log:** who created, changed, published, graded or deleted what, and when. Written by
+  database triggers, so nothing is missed, and read-only for everyone
+- **Settings:** workspace name (shown in the toolbar), default settings for new exams, theme,
+  today's AI usage and account
 
 **Candidates**
 
-- Sign in with a username and passcode, then pick an exam from "My exams"
+- Sign in with a username and passcode, then pick an exam from "My exams" (with opening and
+  closing times when the exam is scheduled)
 - Camera check (permission, face visible, lighting) before an exam that needs the camera
 - Timed exam that saves each answer as it goes and resumes after a reload
 - Code editor (CodeMirror) with syntax highlighting, a language picker and "Run examples", which
@@ -119,6 +129,8 @@ counted until they accept it.
   [Judge0](https://judge0.com), with CPU, memory and per-attempt run limits. Hidden test cases
   never leave the server: candidates get only the samples, and grading after submit returns no
   details to the candidate.
+- **The activity log can't be edited.** Admins can read their own workspace's log but have no
+  insert, update or delete rights; only the database triggers write to it.
 - **Snapshots are private.** Candidates can only add photos to their own session folder, and only
   while an attempt is in progress. Admins view photos of their own exams through signed links that
   expire after one hour.
@@ -202,12 +214,13 @@ src/app/
 │   ├── guards/              Admin and candidate route guards
 │   ├── layout/shell/        Admin toolbar + sidebar layout
 │   ├── pages/               Landing (sign-in) and 404 pages
-│   ├── services/            Supabase, admin auth, notifications (toasts), theme
+│   ├── services/            Supabase, admin auth, admin settings, notifications (toasts), theme
 │   └── global-error-handler.ts
 ├── features/
 │   ├── admin/
 │   │   ├── store/           NgRx actions, reducer, effects, selectors (+ toast effects)
-│   │   ├── components/      Exams, questions, candidates, results, proctoring review, pages
+│   │   ├── components/      Exams, questions, question bank, candidates, results, calendar,
+│   │   │                    activity log, settings, proctoring review
 │   │   ├── grading.ts       Pure grading logic (unit tested)
 │   │   └── admin.routes.ts  Lazy-loaded routes; registers the store slice
 │   ├── auth/                Candidate session and auth store
@@ -234,7 +247,8 @@ Component ──dispatch──▶ Action ──▶ Effect ──▶ SupabaseServ
 
 Admin components never call Supabase directly. Every save dispatches an action; an effect performs
 the request and dispatches a success or failure action; the reducer updates the store; a separate
-effect shows the toast.
+effect shows the toast. Pages that keep their data to themselves (Question bank, Activity log,
+Settings, and the AI features) call `SupabaseService` directly instead.
 
 ### How an exam sitting flows
 
@@ -258,6 +272,9 @@ Camera check ──▶ candidate_start_exam ──▶ questions (no answers), de
 | `exam_assignments`         | Which candidate may take which exam, and whether they have submitted     |
 | `exam_attempts`            | Attempts in progress: deadline, question order, saved answers            |
 | `results`                  | Submitted answers, score, grading, violations, proctoring review         |
+| `activity_log`             | Workspace history, written by triggers (admins can only read it)         |
+| `admin_settings`           | Workspace name and default settings for new exams                        |
+| `ai_usage`                 | AI requests per admin per day (daily limit)                              |
 | `proctoring_events`        | Snapshots and violations for each attempt                                |
 | `admin_users`              | Supabase Auth users who are admins (added on sign-up)                    |
 | `candidate_sessions`       | Candidate session tokens                                                 |
@@ -276,5 +293,6 @@ both are supported).
 - [x] Candidates with several assigned exams; admin sign-up with private workspaces
 - [x] Coding questions with a code editor, sample and hidden test cases, and Judge0
 - [x] AI question generator and AI grading suggestions (Gemini)
+- [x] Question bank, exam calendar with opening times, activity log and settings
 - [ ] End-to-end tests of the exam flow (Playwright)
 - [ ] Hosted demo

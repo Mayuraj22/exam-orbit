@@ -21,4 +21,6 @@ export interface Question {
   starter_code?: Partial<Record<CodeLanguage, string>> | null;
   /** Coding questions: all test cases (admins only; candidates get the samples). */
   test_cases?: CodeTestCase[] | null;
+  /** Free-text tags for the Question bank (e.g. "arrays", "easy"). */
+  tags?: string[];
 }

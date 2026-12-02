@@ -6,6 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,7 +21,7 @@ import { AssignedExam } from '../../../shared/models/candidate-session.model';
 /** /exam/home: the candidate's assigned exams; pick one to start or resume. */
 @Component({
   selector: 'app-candidate-home',
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   template: `
     <article class="home">
       <p class="greeting">Hi {{ firstName() }}</p>
@@ -38,7 +39,11 @@ import { AssignedExam } from '../../../shared/models/candidate-session.model';
       } @else {
         <ul class="exams">
           @for (exam of exams(); track exam.id) {
-            <li [class.muted]="exam.state === 'completed' || exam.state === 'not_open'">
+            <li
+              [class.muted]="
+                exam.state === 'completed' || exam.state === 'not_open' || exam.state === 'closed'
+              "
+            >
               <div class="info">
                 <span class="title">{{ exam.title }}</span>
                 <span class="meta">
@@ -47,6 +52,9 @@ import { AssignedExam } from '../../../shared/models/candidate-session.model';
                   }}
                   @if (exam.camera_required) {
                     · <mat-icon inline aria-hidden="true">videocam</mat-icon> webcam
+                  }
+                  @if (exam.closes_at && exam.state === 'available') {
+                    · closes {{ exam.closes_at | date: 'MMM d, h:mm a' }}
                   }
                 </span>
               </div>
@@ -62,10 +70,20 @@ import { AssignedExam } from '../../../shared/models/candidate-session.model';
                     ><mat-icon aria-hidden="true">task_alt</mat-icon> Done</span
                   >
                 }
+                @case ('closed') {
+                  <span class="state"
+                    ><mat-icon aria-hidden="true">event_busy</mat-icon> Closed</span
+                  >
+                }
                 @default {
                   <span class="state"
-                    ><mat-icon aria-hidden="true">schedule</mat-icon> Not open yet</span
-                  >
+                    ><mat-icon aria-hidden="true">schedule</mat-icon>
+                    @if (exam.opens_at) {
+                      Opens {{ exam.opens_at | date: 'MMM d, h:mm a' }}
+                    } @else {
+                      Not open yet
+                    }
+                  </span>
                 }
               }
             </li>

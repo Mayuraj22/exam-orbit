@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +21,30 @@ export interface ExamFormValue extends Partial<ExamSettings> {
   title: string;
   description: string | null;
   duration_minutes: number;
+  opens_at?: string | null;
+  closes_at?: string | null;
+}
+
+/** ISO time → value for <input type="datetime-local"> (local time, minutes). */
+export function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** <input type="datetime-local"> value → ISO time (null when empty). */
+export function fromLocalInput(value: string): string | null {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+/** The exam must close after it opens. */
+function windowValidator(group: AbstractControl): ValidationErrors | null {
+  const opens = fromLocalInput(group.get('opens_at')?.value ?? '');
+  const closes = fromLocalInput(group.get('closes_at')?.value ?? '');
+  return opens && closes && closes <= opens ? { window: true } : null;
 }
 
 /**
@@ -61,18 +91,24 @@ export class ExamFormComponent {
 
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly form = this.fb.group({
-    title: ['', [Validators.required, Validators.maxLength(200)]],
-    description: [''],
-    duration_minutes: [60, [Validators.required, Validators.min(1), Validators.max(600)]],
-    // Settings. Pass mark is optional: empty = no pass mark.
-    pass_mark: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(100)]),
-    shuffle_questions: [DEFAULT_EXAM_SETTINGS.shuffle_questions],
-    shuffle_options: [DEFAULT_EXAM_SETTINGS.shuffle_options],
-    camera_required: [DEFAULT_EXAM_SETTINGS.camera_required],
-    max_warnings: [DEFAULT_EXAM_SETTINGS.max_warnings],
-    snapshot_interval_seconds: [DEFAULT_EXAM_SETTINGS.snapshot_interval_seconds],
-  });
+  protected readonly form = this.fb.group(
+    {
+      title: ['', [Validators.required, Validators.maxLength(200)]],
+      description: [''],
+      duration_minutes: [60, [Validators.required, Validators.min(1), Validators.max(600)]],
+      // Settings. Pass mark is optional: empty = no pass mark.
+      pass_mark: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(100)]),
+      shuffle_questions: [DEFAULT_EXAM_SETTINGS.shuffle_questions],
+      shuffle_options: [DEFAULT_EXAM_SETTINGS.shuffle_options],
+      camera_required: [DEFAULT_EXAM_SETTINGS.camera_required],
+      max_warnings: [DEFAULT_EXAM_SETTINGS.max_warnings],
+      snapshot_interval_seconds: [DEFAULT_EXAM_SETTINGS.snapshot_interval_seconds],
+      // Schedule (datetime-local strings; empty = no limit).
+      opens_at: [''],
+      closes_at: [''],
+    },
+    { validators: windowValidator },
+  );
 
   /** Proctoring options only matter when the camera is required. */
   protected readonly cameraRequired = toSignal(this.form.controls.camera_required.valueChanges, {
@@ -94,6 +130,8 @@ export class ExamFormComponent {
           camera_required: exam.camera_required,
           max_warnings: exam.max_warnings,
           snapshot_interval_seconds: exam.snapshot_interval_seconds,
+          opens_at: toLocalInput(exam.opens_at),
+          closes_at: toLocalInput(exam.closes_at),
         });
       }
     });
@@ -130,6 +168,8 @@ export class ExamFormComponent {
       camera_required: v.camera_required,
       max_warnings: v.max_warnings,
       snapshot_interval_seconds: v.snapshot_interval_seconds,
+      opens_at: fromLocalInput(v.opens_at),
+      closes_at: fromLocalInput(v.closes_at),
     });
   }
 

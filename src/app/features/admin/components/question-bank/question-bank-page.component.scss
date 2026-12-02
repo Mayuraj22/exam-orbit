@@ -1,0 +1,136 @@
+.filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+
+  @media (max-width: 800px) {
+    grid-template-columns: 1fr 1fr;
+
+    .search {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.copy-bar {
+  position: sticky;
+  top: 72px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  mat-form-field {
+    min-width: 240px;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.list-card {
+  padding: 8px 0;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 16px 8px 8px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.count {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  > li:not(.empty-state) {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px 16px 12px 8px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &.selected {
+      background: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
+    }
+  }
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.exam {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.text {
+  margin: 8px 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer {
+  margin: 0 0 6px;
+  color: var(--app-success-fg);
+  font: var(--mat-sys-body-small);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag {
+  padding: 2px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-label-medium);
+  cursor: pointer;
+}
+
+.tag-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  mat-form-field {
+    min-width: 260px;
+  }
+}

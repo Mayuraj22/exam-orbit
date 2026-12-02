@@ -19,7 +19,8 @@ export interface CandidateLoginResult extends Partial<CandidateSessionInfo> {
 
 /**
  * An exam on the candidate's "My exams" list.
- * state: available (can start) | in_progress (resume) | completed | not_open (not published)
+ * state: available (can start) | in_progress (resume) | completed |
+ * not_open (not published, or before opens_at) | closed (after closes_at)
  */
 export interface AssignedExam {
   id: string;
@@ -30,5 +31,7 @@ export interface AssignedExam {
   camera_required: boolean;
   max_warnings: number;
   question_count: number;
-  state: 'available' | 'in_progress' | 'completed' | 'not_open';
+  opens_at?: string | null;
+  closes_at?: string | null;
+  state: 'available' | 'in_progress' | 'completed' | 'not_open' | 'closed';
 }

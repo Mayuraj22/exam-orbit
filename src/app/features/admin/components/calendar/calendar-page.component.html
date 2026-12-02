@@ -1,0 +1,112 @@
+<div class="page wide">
+  <header class="page-header">
+    <div>
+      <h1>Calendar</h1>
+      <p>When each exam opens and closes. Set the dates in an exam's Settings tab.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <mat-card appearance="outlined" class="calendar">
+      <div class="cal-head">
+        <h2>{{ monthStart() | date: 'MMMM y' }}</h2>
+        <span class="spacer"></span>
+        <button mat-button type="button" (click)="goToday()">Today</button>
+        <button mat-icon-button type="button" aria-label="Previous month" (click)="move(-1)">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <button mat-icon-button type="button" aria-label="Next month" (click)="move(1)">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+
+      <div class="grid" role="grid" [attr.aria-label]="monthStart() | date: 'MMMM y'">
+        @for (w of weekdays; track w) {
+          <div class="weekday" role="columnheader">{{ w }}</div>
+        }
+        @for (d of days(); track d.date.getTime()) {
+          <div
+            class="day"
+            role="gridcell"
+            [class.out]="!d.inMonth"
+            [class.today]="d.isToday"
+            [attr.aria-label]="
+              (d.date | date: 'fullDate') +
+              (d.exams.length ? ', ' + d.exams.length + ' exam(s)' : '')
+            "
+          >
+            <span class="num">{{ d.date.getDate() }}</span>
+            @for (e of d.exams.slice(0, 3); track e.id) {
+              <a
+                class="event"
+                [class]="state(e)"
+                [routerLink]="['/admin/exams', e.id]"
+                [queryParams]="{ tab: 'settings' }"
+                [title]="e.title"
+              >
+                @if (startsOn(e, d.date)) {
+                  <span class="mark">{{ e.opens_at | date: 'shortTime' }}</span>
+                }
+                {{ e.title }}
+                @if (endsOn(e, d.date)) {
+                  <span class="mark">– {{ e.closes_at | date: 'shortTime' }}</span>
+                }
+              </a>
+            }
+            @if (d.exams.length > 3) {
+              <span class="more">+{{ d.exams.length - 3 }} more</span>
+            }
+          </div>
+        }
+      </div>
+      <p class="legend">
+        <span class="dot upcoming"></span> Upcoming <span class="dot open"></span> Open now
+        <span class="dot closed"></span> Closed
+      </p>
+    </mat-card>
+
+    <aside class="side">
+      <mat-card appearance="outlined" class="side-card">
+        <h2><mat-icon aria-hidden="true">event_upcoming</mat-icon> Upcoming and open</h2>
+        <ul>
+          @for (e of upcoming(); track e.id) {
+            <li>
+              <a [routerLink]="['/admin/exams', e.id]">{{ e.title }}</a>
+              <span class="when">
+                @if (state(e) === 'open') {
+                  Open now
+                  @if (e.closes_at) {
+                    · closes {{ e.closes_at | date: 'MMM d, h:mm a' }}
+                  }
+                } @else {
+                  Opens {{ e.opens_at | date: 'MMM d, h:mm a' }}
+                }
+                @if (!e.is_published) {
+                  · <span class="draft">draft</span>
+                }
+              </span>
+            </li>
+          } @empty {
+            <li class="none">{{ loading() ? 'Loading…' : 'Nothing scheduled.' }}</li>
+          }
+        </ul>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="side-card">
+        <h2><mat-icon aria-hidden="true">event_busy</mat-icon> No schedule</h2>
+        <p class="hint">Candidates can start these any time they're published.</p>
+        <ul>
+          @for (e of unscheduled(); track e.id) {
+            <li>
+              <a [routerLink]="['/admin/exams', e.id]" [queryParams]="{ tab: 'settings' }">{{
+                e.title
+              }}</a>
+            </li>
+          } @empty {
+            <li class="none">Every exam has a schedule.</li>
+          }
+        </ul>
+      </mat-card>
+    </aside>
+  </div>
+</div>
