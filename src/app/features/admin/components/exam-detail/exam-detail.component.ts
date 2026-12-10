@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
@@ -110,6 +111,13 @@ export class ExamDetailComponent {
   private loaded = false;
 
   constructor() {
+    // Tab title shows the exam's name, e.g. "HTML EXAM · ExamOrbit".
+    const title = inject(Title);
+    effect(() => {
+      const name = this.exam()?.title;
+      if (name) title.setTitle(`${name} · ExamOrbit`);
+    });
+
     // The summary card needs assignments and this exam's results.
     effect(() => {
       const id = this.id();
