@@ -10,11 +10,15 @@ detection runs in their browser.
 
 **Adding a coding question:** allowed languages, starter code and test cases
 
-![Coding question form](docs/screenshots/question-form.png)
+![Coding question form](docs/screenshots/coding-question.png)
+
+**Generating questions with AI:** describe a topic, pick how many, the difficulty and the question types
+
+![Generate questions with AI dialog](docs/screenshots/ai-generate.png)
 
 **Admin dashboard:** live exams, candidates, submissions and what needs attention
 
-![Admin dashboard](docs/screenshots/dashboard.png)
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
 
 **Exams:** search, filter by status and sort, then open an exam to manage it
 
