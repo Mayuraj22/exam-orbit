@@ -4,21 +4,21 @@
 }
 
 .landing {
-  --accent-a: #6366f1;
-  --accent-b: #ec4899;
+  --accent-a: #14646e;
+  --accent-b: #1f8290;
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   overflow: hidden;
-  background: linear-gradient(160deg, #0f0c29 0%, #1e1b4b 45%, #312e81 100%);
-  color: #e0e7ff;
+  background: #edf4f5;
+  color: #18292c;
   transition: background 0.6s;
 
   &.admin {
-    --accent-a: #22d3ee;
-    --accent-b: #a855f7;
-    background: linear-gradient(160deg, #0b1023 0%, #1e1b4b 50%, #3b0764 100%);
+    --accent-a: #0f525b;
+    --accent-b: #14646e;
+    background: #e8f1f2;
   }
 }
 
@@ -26,8 +26,8 @@
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
+  filter: blur(90px);
+  opacity: 0.55;
   pointer-events: none;
   transition: background 0.8s;
   animation: drift 14s ease-in-out infinite;
@@ -38,7 +38,7 @@
   left: -80px;
   width: 380px;
   height: 380px;
-  background: var(--accent-a);
+  background: #a8dbe0;
 }
 
 .orb-b {
@@ -46,7 +46,7 @@
   bottom: -140px;
   width: 420px;
   height: 420px;
-  background: var(--accent-b);
+  background: #9fe1cb;
   animation-delay: -5s;
 }
 
@@ -60,8 +60,8 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+    linear-gradient(rgb(24 41 44 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(24 41 44 / 4%) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
   pointer-events: none;
@@ -82,18 +82,14 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
-  box-shadow: 0 6px 20px rgb(236 72 153 / 35%);
+  border-radius: 50%;
+  background: var(--accent-a);
   color: #fff;
 }
 
 .brand {
-  color: #fff;
-  font:
-    700 19px / 1 Inter,
-    Roboto,
-    sans-serif;
+  color: #0f474f;
+  font: 600 21px / 1 var(--app-serif);
   letter-spacing: -0.01em;
 }
 
@@ -113,9 +109,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  border: 1px solid rgb(255 255 255 / 15%);
+  border: 1px solid #cfdfe1;
   border-radius: 999px;
-  background: rgb(255 255 255 / 6%);
+  background: rgb(255 255 255 / 70%);
   font-size: 13px;
 }
 
@@ -123,13 +119,13 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
+  background: #1f8290;
   animation: ping 1.8s infinite;
 }
 
 @keyframes ping {
   0% {
-    box-shadow: 0 0 0 0 rgb(74 222 128 / 60%);
+    box-shadow: 0 0 0 0 rgb(31 130 144 / 45%);
   }
   100% {
     box-shadow: 0 0 0 9px transparent;
@@ -138,19 +134,15 @@
 
 h1 {
   margin: 22px 0 14px;
-  color: #fff;
-  font:
-    800 clamp(34px, 5vw, 56px) / 1.08 Inter,
-    Roboto,
-    sans-serif;
+  color: #18292c;
+  font: 500 clamp(36px, 5vw, 60px) / 1.08 var(--app-serif);
   letter-spacing: -0.03em;
 }
 
 .word {
   display: inline-block;
-  background: linear-gradient(90deg, var(--accent-a), var(--accent-b));
-  background-clip: text;
-  color: transparent;
+  color: var(--accent-a);
+  font-style: italic;
   animation: word-in 0.5s ease-out;
 }
 
@@ -165,7 +157,7 @@ h1 {
 .lead {
   max-width: 520px;
   margin: 0 0 26px;
-  color: #c7d2fe;
+  color: #475f63;
   font-size: 17px;
   line-height: 1.55;
 }
@@ -183,9 +175,9 @@ h1 {
     display: flex;
     gap: 12px;
     padding: 14px;
-    border: 1px solid rgb(255 255 255 / 10%);
+    border: 1px solid #d8e6e8;
     border-radius: 16px;
-    background: rgb(255 255 255 / 5%);
+    background: rgb(255 255 255 / 75%);
     backdrop-filter: blur(8px);
     animation: rise 0.45s ease-out both;
   }
@@ -193,7 +185,7 @@ h1 {
   strong {
     display: block;
     margin-bottom: 2px;
-    color: #fff;
+    color: #18292c;
     font-size: 14px;
   }
 }
@@ -212,9 +204,9 @@ h1 {
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
-  color: #fff;
+  border-radius: 50%;
+  background: #d3e8eb;
+  color: #0f474f;
 
   mat-icon {
     width: 20px;
@@ -224,7 +216,7 @@ h1 {
 }
 
 .step-text {
-  color: #a5b4fc;
+  color: #5b6d70;
   font-size: 13px;
   line-height: 1.45;
 }
@@ -236,9 +228,9 @@ h1 {
   grid-template-columns: 1fr 1fr;
   margin-bottom: 18px;
   padding: 5px;
-  border: 1px solid rgb(255 255 255 / 15%);
+  border: 1px solid #cfdfe1;
   border-radius: 999px;
-  background: rgb(255 255 255 / 8%);
+  background: #dde9eb;
 
   button {
     position: relative;
@@ -251,7 +243,7 @@ h1 {
     border: 0;
     border-radius: 999px;
     background: none;
-    color: #c7d2fe;
+    color: #475f63;
     font:
       600 14px Inter,
       Roboto,
@@ -260,11 +252,11 @@ h1 {
     transition: color 0.3s;
 
     &.on {
-      color: #1e1b4b;
+      color: #0f474f;
     }
 
     &:focus-visible {
-      outline: 2px solid #fff;
+      outline: 2px solid #14646e;
     }
 
     mat-icon {
@@ -283,11 +275,13 @@ h1 {
   width: calc(50% - 5px);
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 20%);
+  box-shadow: 0 1px 4px rgb(24 41 44 / 12%);
   transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  /* Admin is on the left, Candidate on the right. */
+  transform: translateX(100%);
 
   .admin & {
-    transform: translateX(100%);
+    transform: none;
   }
 }
 
@@ -309,13 +303,13 @@ h1 {
 .face {
   grid-area: 1 / 1;
   padding: 30px 28px 22px;
-  border: 1px solid rgb(255 255 255 / 60%);
+  border: 1px solid #d8e6e8;
   border-radius: 26px;
   background: #fff;
   box-shadow:
-    0 30px 80px rgb(0 0 0 / 35%),
-    0 0 0 6px rgb(255 255 255 / 6%);
-  color: #14123a;
+    0 24px 60px rgb(24 41 44 / 10%),
+    0 0 0 6px rgb(255 255 255 / 50%);
+  color: #18292c;
   backface-visibility: hidden;
 
   &.back {
@@ -338,15 +332,14 @@ h1 {
   justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 15px;
-  background: linear-gradient(135deg, var(--accent-a), var(--accent-b));
-  box-shadow: 0 8px 20px rgb(99 102 241 / 35%);
+  border-radius: 50%;
+  background: var(--accent-a);
   color: #fff;
 }
 
 .sub {
   margin: 0 0 22px;
-  color: #6b6f94;
+  color: #5b6d70;
   font-size: 14px;
 }
 
@@ -356,7 +349,7 @@ h1 {
 
 mat-form-field mat-icon[matPrefix] {
   margin: 0 4px 0 10px;
-  color: #9aa0bd;
+  color: #87999c;
 }
 
 .form-error {
@@ -374,9 +367,8 @@ mat-form-field mat-icon[matPrefix] {
   width: 100%;
   height: 48px;
   border-radius: 14px;
-  --mat-button-filled-container-color: transparent;
-  background: linear-gradient(90deg, var(--accent-a), var(--accent-b));
-  box-shadow: 0 10px 24px rgb(99 102 241 / 35%);
+  --mat-button-filled-container-color: var(--accent-a);
+  --mat-button-filled-label-text-color: #fff;
   font-weight: 600;
 }
 
@@ -397,7 +389,7 @@ mat-form-field mat-icon[matPrefix] {
 
 .flip-hint {
   margin: 18px 0 0;
-  color: #6b6f94;
+  color: #5b6d70;
   font-size: 13px;
   text-align: center;
 }
@@ -406,7 +398,7 @@ mat-form-field mat-icon[matPrefix] {
   padding: 0;
   border: 0;
   background: none;
-  color: #4f46e5;
+  color: #14646e;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -421,7 +413,7 @@ mat-form-field mat-icon[matPrefix] {
 .foot {
   position: relative;
   padding: 0 clamp(16px, 5vw, 64px) 22px;
-  color: #818cf8;
+  color: #5b6d70;
   font-size: 12px;
 }
 

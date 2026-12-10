@@ -61,8 +61,8 @@
 }
 
 .exam-card {
-  --tone-a: #4f46e5;
-  --tone-b: #7c3aed;
+  --tone-a: #14646e;
+  --tone-b: #14646e;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -89,16 +89,16 @@
   }
 
   &[data-tone='1'] {
-    --tone-a: #0891b2;
-    --tone-b: #3b82f6;
+    --tone-a: #2f5f86;
+    --tone-b: #2f5f86;
   }
   &[data-tone='2'] {
-    --tone-a: #db2777;
-    --tone-b: #f59e0b;
+    --tone-a: #9a6a2a;
+    --tone-b: #9a6a2a;
   }
   &[data-tone='3'] {
-    --tone-a: #059669;
-    --tone-b: #14b8a6;
+    --tone-a: #3d7a5a;
+    --tone-b: #3d7a5a;
   }
 
   &.expanded {

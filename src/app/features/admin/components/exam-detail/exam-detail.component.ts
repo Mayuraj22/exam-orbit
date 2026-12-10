@@ -21,10 +21,13 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AdminExamsActions } from '../../store/exams.actions';
 import {
+  selectCandidates,
   selectExamDictionary,
   selectExamsError,
   selectExamsLoading,
   selectExamsSaving,
+  selectQuestions,
+  selectResults,
 } from '../../store/exams.selectors';
 import { ExamActionsService } from '../../exam-actions.service';
 import { ExamFormComponent, ExamFormValue } from '../exam-form/exam-form.component';
@@ -74,6 +77,30 @@ export class ExamDetailComponent {
   protected readonly error = this.store.selectSignal(selectExamsError);
 
   protected readonly exam = computed(() => this.exams()[this.id()] ?? null);
+
+  private readonly questions = this.store.selectSignal(selectQuestions);
+  private readonly candidates = this.store.selectSignal(selectCandidates);
+  private readonly results = this.store.selectSignal(selectResults);
+
+  /** Facts and progress for the side summary card. */
+  protected readonly summary = computed(() => {
+    const id = this.id();
+    const exam = this.exam();
+    const assigned = this.candidates().filter((c) =>
+      c.assignments?.some((a) => a.exam_id === id),
+    ).length;
+    const mine = this.results().filter((r) => r.exam_id === id);
+    const submitted = mine.length;
+    return {
+      questions: this.questions().filter((q) => q.exam_id === id).length,
+      passMark: exam?.pass_mark ?? null,
+      webcam: exam?.camera_required ?? false,
+      assigned,
+      submitted,
+      graded: mine.filter((r) => r.is_fully_graded).length,
+      percent: assigned ? Math.min(100, Math.round((submitted / assigned) * 100)) : 0,
+    };
+  });
   protected readonly selectedTabIndex = computed(() =>
     Math.max(0, TABS.indexOf(this.tab() ?? 'questions')),
   );
@@ -83,6 +110,13 @@ export class ExamDetailComponent {
   private loaded = false;
 
   constructor() {
+    // The summary card needs assignments and this exam's results.
+    effect(() => {
+      const id = this.id();
+      this.store.dispatch(AdminExamsActions.loadCandidates());
+      this.store.dispatch(AdminExamsActions.loadResultsForExam({ examId: id }));
+    });
+
     // Opening this page directly (refresh / shared link): load exams if the store is empty.
     effect(() => {
       if (!this.exam() && !this.loading() && !this.loaded) {

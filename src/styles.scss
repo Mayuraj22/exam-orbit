@@ -1,9 +1,9 @@
 @use '@angular/material' as mat;
 
 /* =============================================================================
-   ExamOrbit theme: "Clean indigo"
-   Cool grey-blue page, navy sidebar, indigo actions. Light by default,
-   with a matching dark version (theme button in the toolbar).
+   ExamOrbit theme: "Deep teal"
+   Soft sage page and sidebar, forest-green actions, white cards, serif
+   headings. Light by default, with a matching dark version.
    Every colour is light-dark(<light>, <dark>), picked by `color-scheme`.
    ============================================================================= */
 html {
@@ -11,8 +11,8 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: mat.$violet-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$cyan-palette,
+        tertiary: mat.$azure-palette,
       ),
       typography: (
         plain-family: 'Inter, Roboto, system-ui, sans-serif',
@@ -22,26 +22,26 @@ html {
     )
   );
 
-  // Pin Material's key colours to the indigo palette.
+  // Pin Material's key colours to the teal palette.
   @include mat.theme-overrides(
     (
-      primary: light-dark(#4f46e5, #a5b4fc),
-      on-primary: light-dark(#ffffff, #1e1b4b),
-      primary-container: light-dark(#e0e7ff, #312e81),
-      on-primary-container: light-dark(#312e81, #e0e7ff),
-      secondary-container: light-dark(#eef2ff, #272a4d),
-      on-secondary-container: light-dark(#3730a3, #c7d2fe),
+      primary: light-dark(#14646e, #8fd0d8),
+      on-primary: light-dark(#ffffff, #062a2f),
+      primary-container: light-dark(#d3e8eb, #1b444a),
+      on-primary-container: light-dark(#0f474f, #cdeaee),
+      secondary-container: light-dark(#e0ecee, #20302f),
+      on-secondary-container: light-dark(#1d4248, #cde0e2),
       // Page and surfaces
-      surface: light-dark(#ffffff, #111827),
-      on-surface: light-dark(#1e1b4b, #e5e7eb),
-      on-surface-variant: light-dark(#5b6280, #9ca3c4),
-      surface-container-lowest: light-dark(#ffffff, #0b1020),
-      surface-container-low: light-dark(#f4f6fb, #0b1020),
-      surface-container: light-dark(#eef1f8, #161d2f),
-      surface-container-high: light-dark(#e8ecf6, #1c2438),
-      surface-container-highest: light-dark(#e2e7f3, #232c42),
-      outline: light-dark(#a5acc8, #4b5577),
-      outline-variant: light-dark(#e0e7ff, #273047),
+      surface: light-dark(#ffffff, #171f21),
+      on-surface: light-dark(#18292c, #e2eaeb),
+      on-surface-variant: light-dark(#5b6d70, #9aabae),
+      surface-container-lowest: light-dark(#ffffff, #0e1415),
+      surface-container-low: light-dark(#f2f6f7, #111718),
+      surface-container: light-dark(#e9f0f1, #192123),
+      surface-container-high: light-dark(#e0ecee, #1f292b),
+      surface-container-highest: light-dark(#d9e5e7, #263133),
+      outline: light-dark(#a0b2b5, #4a5a5d),
+      outline-variant: light-dark(#dde8ea, #283335),
       error: light-dark(#dc2626, #f87171),
       on-error: light-dark(#ffffff, #450a0a),
       error-container: light-dark(#fee2e2, #4c1414),
@@ -59,17 +59,17 @@ html {
   --app-warning-fg: light-dark(#92400e, #fde68a);
   --app-neutral-bg: light-dark(#f1f5f9, #273047);
   --app-neutral-fg: light-dark(#475569, #cbd5e1);
-  --app-mcq-bg: light-dark(#e0e7ff, #312e81);
-  --app-mcq-fg: light-dark(#3730a3, #c7d2fe);
-  --app-input-bg: light-dark(#fae8ff, #4a1d55);
-  --app-input-fg: light-dark(#86198f, #f5d0fe);
+  --app-mcq-bg: light-dark(#dcebf3, #1d3a47);
+  --app-mcq-fg: light-dark(#1f4f66, #c4e2ef);
+  --app-input-bg: light-dark(#f6ecdc, #3d2f1c);
+  --app-input-fg: light-dark(#7a4d12, #f1d9b3);
 
-  // Navy sidebar (same in light and dark)
-  --app-nav-bg: #1e1b4b;
-  --app-nav-fg: #c7d2fe;
-  --app-nav-muted: #818cf8;
-  --app-nav-active-bg: #4338ca;
-  --app-nav-hover-bg: rgb(255 255 255 / 8%);
+  // Teal sidebar
+  --app-nav-bg: light-dark(#e0ecee, #151c1e);
+  --app-nav-fg: light-dark(#475f63, #a6b6b9);
+  --app-nav-active-bg: light-dark(#ffffff, #20302f);
+  --app-nav-active-fg: light-dark(#0f474f, #cde8ec);
+  --app-serif: Fraunces, Georgia, serif;
 
   // Gentle elevation for cards and tiles
   --app-card-shadow: light-dark(0 1px 2px rgb(30 27 75 / 6%), none);
@@ -205,8 +205,7 @@ body {
   padding: 2px 10px;
   border-radius: 999px;
   font: var(--mat-sys-label-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-weight: 600;
   white-space: nowrap;
 
   &.published {

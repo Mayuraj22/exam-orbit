@@ -45,3 +45,6 @@ Thumbs.db
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Claude Code local config
+.claude/

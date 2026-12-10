@@ -11,34 +11,162 @@
 
   @if (exam(); as exam) {
     <header class="detail-header">
-      <div class="title-block">
-        <div class="title-row">
-          <h1>{{ exam.title }}</h1>
-          <span
-            class="status-chip"
-            [class.published]="exam.is_published"
-            [class.neutral]="!exam.is_published"
-          >
-            {{ exam.is_published ? 'Published' : 'Draft' }}
-          </span>
-        </div>
-        @if (exam.description) {
-          <p class="description">{{ exam.description }}</p>
-        }
-        <div class="meta">
-          <span><mat-icon inline>schedule</mat-icon> {{ exam.duration_minutes }} min</span>
-          <span
-            ><mat-icon inline>event</mat-icon> Created
-            {{ exam.created_at | date: 'mediumDate' }}</span
-          >
-        </div>
+      <h1>{{ exam.title }}</h1>
+      @if (exam.description) {
+        <p class="description">{{ exam.description }}</p>
+      }
+    </header>
+
+    <div class="detail-layout">
+      <div class="tabs-card">
+        <mat-tab-group
+          [selectedIndex]="selectedTabIndex()"
+          (selectedIndexChange)="onTabChange($event)"
+          animationDuration="150ms"
+        >
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="tab-icon">quiz</mat-icon>
+              Questions
+            </ng-template>
+            <!-- Same component as the inline "Manage Questions" panel on the list. -->
+            <app-question-form [examId]="exam.id" />
+          </mat-tab>
+
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="tab-icon">groups</mat-icon>
+              Candidates
+            </ng-template>
+            <ng-template matTabContent>
+              <app-candidates-table [examId]="exam.id" />
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="tab-icon">insights</mat-icon>
+              Results
+            </ng-template>
+            <ng-template matTabContent>
+              <app-results-table [examId]="exam.id" />
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab>
+            <ng-template mat-tab-label>
+              <mat-icon class="tab-icon">tune</mat-icon>
+              Settings
+            </ng-template>
+            <div class="settings">
+              <h2>Exam details and settings</h2>
+              <app-exam-form
+                [exam]="exam"
+                [saving]="saving()"
+                [showCancel]="false"
+                [showSettings]="true"
+                submitLabel="Save changes"
+                (submitted)="saveSettings($event)"
+              />
+            </div>
+          </mat-tab>
+        </mat-tab-group>
       </div>
 
-      <div class="header-actions">
+      <aside class="summary" aria-label="Exam summary">
+        @let s = summary();
+        <div class="summary-top">
+          <span class="state" [class.live]="exam.is_published">
+            {{ exam.is_published ? 'Live' : 'Draft' }}
+          </span>
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="moreMenu"
+            aria-label="More actions"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #moreMenu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="examActions.openEditor(exam).subscribe()">
+              <mat-icon>edit</mat-icon>
+              <span>Edit details</span>
+            </button>
+            <button
+              mat-menu-item
+              type="button"
+              [disabled]="saving()"
+              (click)="examActions.duplicate(exam)"
+            >
+              <mat-icon>content_copy</mat-icon>
+              <span>Duplicate</span>
+            </button>
+            <mat-divider />
+            <button
+              mat-menu-item
+              type="button"
+              class="danger"
+              [disabled]="saving()"
+              (click)="examActions.delete(exam)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+              <span>Delete</span>
+            </button>
+          </mat-menu>
+        </div>
+
+        <dl class="facts">
+          <div>
+            <dt>Time</dt>
+            <dd>{{ exam.duration_minutes }} min</dd>
+          </div>
+          <div>
+            <dt>Questions</dt>
+            <dd>{{ s.questions }}</dd>
+          </div>
+          <div>
+            <dt>Pass mark</dt>
+            <dd>{{ s.passMark !== null ? s.passMark + '%' : 'None' }}</dd>
+          </div>
+          <div>
+            <dt>Webcam</dt>
+            <dd>{{ s.webcam ? 'Required' : 'Off' }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ exam.created_at | date: 'MMM d, y' }}</dd>
+          </div>
+        </dl>
+
+        <div class="progress">
+          <div class="progress-label">
+            <span>Submitted</span>
+            <strong>{{ s.submitted }} of {{ s.assigned }}</strong>
+          </div>
+          <div
+            class="bar"
+            role="progressbar"
+            [attr.aria-valuenow]="s.percent"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label="Candidates who submitted"
+          >
+            <span [style.width.%]="s.percent"></span>
+          </div>
+          <p class="hint">
+            @if (!s.assigned) {
+              No candidates assigned yet.
+            } @else {
+              {{ s.graded }} graded
+            }
+          </p>
+        </div>
+
         @if (exam.is_published) {
           <button
             mat-stroked-button
             type="button"
+            class="wide"
             [disabled]="saving()"
             (click)="examActions.unpublish(exam)"
           >
@@ -49,6 +177,7 @@
           <button
             mat-flat-button
             type="button"
+            class="wide"
             [disabled]="saving()"
             (click)="examActions.publish(exam)"
           >
@@ -56,97 +185,8 @@
             Publish
           </button>
         }
-        <button
-          mat-icon-button
-          type="button"
-          [matMenuTriggerFor]="moreMenu"
-          aria-label="More actions"
-        >
-          <mat-icon>more_vert</mat-icon>
-        </button>
-        <mat-menu #moreMenu="matMenu" xPosition="before">
-          <button mat-menu-item type="button" (click)="examActions.openEditor(exam).subscribe()">
-            <mat-icon>edit</mat-icon>
-            <span>Edit details</span>
-          </button>
-          <button
-            mat-menu-item
-            type="button"
-            [disabled]="saving()"
-            (click)="examActions.duplicate(exam)"
-          >
-            <mat-icon>content_copy</mat-icon>
-            <span>Duplicate</span>
-          </button>
-          <mat-divider />
-          <button
-            mat-menu-item
-            type="button"
-            class="danger"
-            [disabled]="saving()"
-            (click)="examActions.delete(exam)"
-          >
-            <mat-icon>delete_outline</mat-icon>
-            <span>Delete</span>
-          </button>
-        </mat-menu>
-      </div>
-    </header>
-
-    <mat-card appearance="outlined" class="tabs-card">
-      <mat-tab-group
-        [selectedIndex]="selectedTabIndex()"
-        (selectedIndexChange)="onTabChange($event)"
-        animationDuration="150ms"
-      >
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">quiz</mat-icon>
-            Questions
-          </ng-template>
-          <!-- Same component as the inline "Manage Questions" panel on the list. -->
-          <app-question-form [examId]="exam.id" />
-        </mat-tab>
-
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">groups</mat-icon>
-            Candidates
-          </ng-template>
-          <ng-template matTabContent>
-            <app-candidates-table [examId]="exam.id" />
-          </ng-template>
-        </mat-tab>
-
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">insights</mat-icon>
-            Results
-          </ng-template>
-          <ng-template matTabContent>
-            <app-results-table [examId]="exam.id" />
-          </ng-template>
-        </mat-tab>
-
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">tune</mat-icon>
-            Settings
-          </ng-template>
-          <div class="settings">
-            <h2>Exam details and settings</h2>
-            <app-exam-form
-              [exam]="exam"
-              [saving]="saving()"
-              [showCancel]="false"
-              [showSettings]="true"
-              submitLabel="Save changes"
-              (submitted)="saveSettings($event)"
-            />
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </mat-card>
+      </aside>
+    </div>
   } @else if (notFound()) {
     <div class="empty-state">
       <mat-icon>search_off</mat-icon>

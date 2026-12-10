@@ -65,7 +65,7 @@ const STEPS: Record<Role, Step[]> = {
     {
       icon: 'edit_note',
       title: 'Build exams',
-      text: 'Write questions, set the time, pass mark and webcam rules.',
+      text: 'Write questions, or describe a topic and let AI draft them for you.',
     },
     {
       icon: 'group_add',
@@ -73,9 +73,9 @@ const STEPS: Record<Role, Step[]> = {
       text: 'Add people or import a CSV, then assign them to exams.',
     },
     {
-      icon: 'insights',
-      title: 'Watch results',
-      text: 'Scores are graded on the server as candidates submit.',
+      icon: 'auto_awesome',
+      title: 'Grade with AI help',
+      text: 'MCQs and code mark themselves; AI suggests marks for typed answers.',
     },
     {
       icon: 'policy',
@@ -98,7 +98,7 @@ const SIGNUP_MESSAGES: Record<Exclude<AdminSignUpResult, 'ok' | 'confirm-email'>
 };
 
 /** Words the headline cycles through. */
-const WORDS = ['fair', 'proctored', 'secure', 'effortless'];
+const WORDS = ['fair', 'proctored', 'AI-assisted', 'secure', 'effortless'];
 
 /** `/`: landing page with a flip card: candidate sign-in on the front, admin on the back. */
 @Component({

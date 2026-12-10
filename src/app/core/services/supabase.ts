@@ -541,4 +541,14 @@ export class SupabaseService {
     );
     return row?.requests ?? 0;
   }
+
+  /** Number of questions in each of the admin's exams (exam id → count). */
+  async getQuestionCounts(): Promise<Record<string, number>> {
+    const rows = await this.unwrap<{ exam_id: string }[]>(
+      this.supabase.from('questions').select('exam_id'),
+    );
+    const counts: Record<string, number> = {};
+    for (const r of rows) counts[r.exam_id] = (counts[r.exam_id] ?? 0) + 1;
+    return counts;
+  }
 }

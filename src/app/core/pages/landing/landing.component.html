@@ -4,7 +4,7 @@
   <div class="grid-bg" aria-hidden="true"></div>
 
   <header class="top">
-    <span class="logo"><mat-icon aria-hidden="true">public</mat-icon></span>
+    <span class="logo"><mat-icon aria-hidden="true">eco</mat-icon></span>
     <span class="brand">ExamOrbit</span>
   </header>
 
@@ -13,7 +13,7 @@
     <section class="intro">
       <span class="eyebrow">
         <span class="live-dot" aria-hidden="true"></span>
-        Online exams with webcam proctoring
+        Proctored online exams, with AI built in
       </span>
       <h1>
         Make every exam
@@ -54,20 +54,20 @@
         <button
           type="button"
           role="tab"
-          [attr.aria-selected]="!flipped()"
-          [class.on]="!flipped()"
-          (click)="setRole('candidate')"
-        >
-          <mat-icon aria-hidden="true">school</mat-icon> Candidate
-        </button>
-        <button
-          type="button"
-          role="tab"
           [attr.aria-selected]="flipped()"
           [class.on]="flipped()"
           (click)="setRole('admin')"
         >
           <mat-icon aria-hidden="true">admin_panel_settings</mat-icon> Admin
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="!flipped()"
+          [class.on]="!flipped()"
+          (click)="setRole('candidate')"
+        >
+          <mat-icon aria-hidden="true">school</mat-icon> Candidate
         </button>
       </div>
 

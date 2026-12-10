@@ -16,6 +16,7 @@ import {
 } from '../../store/exams.selectors';
 import { ExamActionsService } from '../../exam-actions.service';
 import { needsProctoringReview } from '../../../../shared/models/result.model';
+import { AdminSettingsService } from '../../../../core/services/admin-settings.service';
 
 const LIST_SIZE = 5;
 
@@ -47,6 +48,13 @@ export class DashboardPageComponent implements OnInit {
     return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   })();
   protected readonly today = new Date();
+  /** Workspace name from Settings, used in the greeting. */
+  private readonly workspaceName = inject(AdminSettingsService).workspaceName;
+  /** "Good afternoon, MKR Team" (or just "Good afternoon"). */
+  protected readonly heading = computed(() => {
+    const name = this.workspaceName();
+    return name ? `${this.greeting}, ${name}` : this.greeting;
+  });
 
   protected readonly stats = computed(() => {
     const exams = this.exams();
@@ -105,6 +113,48 @@ export class DashboardPageComponent implements OnInit {
 
   /** Results arrive sorted newest first from the adapter. */
   protected readonly recent = computed(() => this.describe().slice(0, LIST_SIZE));
+
+  /** Each exam with how far along it is: assigned → submitted → graded. Live exams first. */
+  protected readonly examProgress = computed(() => {
+    const results = this.results();
+    const candidates = this.candidates();
+    return [...this.exams()]
+      .sort((a, b) => Number(b.is_published) - Number(a.is_published))
+      .slice(0, LIST_SIZE)
+      .map((e) => {
+        const assigned = candidates.filter((c) =>
+          c.assignments?.some((a) => a.exam_id === e.id),
+        ).length;
+        const mine = results.filter((r) => r.exam_id === e.id);
+        const submitted = mine.length;
+        const graded = mine.filter((r) => r.is_fully_graded).length;
+        return {
+          id: e.id,
+          title: e.title,
+          live: e.is_published,
+          assigned,
+          submitted,
+          graded,
+          percent: assigned ? Math.min(100, Math.round((submitted / assigned) * 100)) : 0,
+        };
+      });
+  });
+
+  /** Scheduled exams that are open now or open later, soonest first. */
+  protected readonly comingUp = computed(() => {
+    const now = Date.now();
+    return this.exams()
+      .filter((e) => (e.opens_at || e.closes_at) && !(e.closes_at && Date.parse(e.closes_at) < now))
+      .map((e) => ({
+        id: e.id,
+        title: e.title,
+        openNow: !e.opens_at || Date.parse(e.opens_at) <= now,
+        opens_at: e.opens_at ?? null,
+        closes_at: e.closes_at ?? null,
+      }))
+      .sort((a, b) => (a.opens_at ?? '').localeCompare(b.opens_at ?? ''))
+      .slice(0, 4);
+  });
 
   ngOnInit(): void {
     this.store.dispatch(AdminExamsActions.loadExams());

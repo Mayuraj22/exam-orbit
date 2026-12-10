@@ -1,80 +1,161 @@
-<section class="hero">
-  <div class="hero-top">
-    <div>
-      <p class="date">{{ today | date: 'EEEE, d MMMM' }}</p>
-      <h1>{{ greeting }}</h1>
-      <p class="sub">{{ subtitle() }}</p>
-    </div>
-    <button mat-flat-button class="create" (click)="newExam()">
-      <mat-icon>add</mat-icon> Create exam
-    </button>
+<header class="greet">
+  <div>
+    <p class="date">{{ today | date: 'EEEE, d MMMM' }}</p>
+    <h1>{{ heading() }}</h1>
+    <p class="sub">{{ subtitle() }}</p>
   </div>
-  <div class="stats">
-    @for (s of stats(); track s.label) {
-      <a class="stat" [routerLink]="s.link">
-        <span class="label">{{ s.label }}</span>
-        <span class="value">{{ loading() ? '–' : s.value }}</span>
-      </a>
-    }
-  </div>
+  <button mat-flat-button (click)="newExam()"><mat-icon>add</mat-icon> Create exam</button>
+</header>
+
+<section class="figures" aria-label="Totals">
+  @for (s of stats(); track s.label) {
+    <a class="figure" [routerLink]="s.link">
+      <span class="value">{{ loading() ? '–' : s.value }}</span>
+      <span class="label">{{ s.label }}</span>
+    </a>
+  }
 </section>
 
-<div class="cols">
-  <section class="card">
-    <h2>Needs your attention</h2>
-    @if (needsGrading().length || needsReview().length) {
-      <ul class="list">
-        @for (r of needsReview(); track r.id) {
-          <li>
-            <a [routerLink]="['/admin/results', r.id]" [queryParams]="{ tab: 'proctoring' }">
-              <span class="dot warn"></span>
-              <span class="grow"
-                ><b>{{ r.candidateName }}</b> · {{ r.examTitle }}</span
-              >
-              <span class="pill warn">Review</span>
-            </a>
-          </li>
-        }
-        @for (r of needsGrading(); track r.id) {
-          <li>
-            <a [routerLink]="['/admin/results', r.id]">
-              <span class="dot info"></span>
-              <span class="grow"
-                ><b>{{ r.candidateName }}</b> · {{ r.examTitle }}</span
-              >
-              <span class="pill info">Grade</span>
-            </a>
-          </li>
-        }
-      </ul>
-    } @else {
-      <div class="done">
-        <mat-icon>check_circle</mat-icon>
-        <span>All caught up — nothing to grade or review.</span>
+<div class="layout">
+  <div class="main-col">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Your exams</h2>
+        <a routerLink="/admin/exams">All exams</a>
       </div>
-    }
-  </section>
+      @if (examProgress().length) {
+        <ul class="exams">
+          @for (e of examProgress(); track e.id) {
+            <li>
+              <a [routerLink]="['/admin/exams', e.id]">
+                <span class="exam-top">
+                  <span class="exam-title">{{ e.title }}</span>
+                  <span class="state" [class.live]="e.live">{{ e.live ? 'Live' : 'Draft' }}</span>
+                </span>
+                <span
+                  class="bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="e.percent"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="e.title + ': ' + e.percent + '% submitted'"
+                  ><span [style.width.%]="e.percent"></span
+                ></span>
+                <span class="exam-meta">
+                  {{ e.submitted }} of {{ e.assigned }} submitted · {{ e.graded }} graded
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="empty">
+          <p>Create your first exam to see its progress here.</p>
+          <button mat-stroked-button (click)="newExam()">Create exam</button>
+        </div>
+      }
+    </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Recent submissions</h2>
-      <a routerLink="/admin/results">View all →</a>
-    </div>
-    @if (recent().length) {
-      <ul class="list">
-        @for (r of recent(); track r.id) {
-          <li>
-            <a [routerLink]="['/admin/results', r.id]">
-              <span class="grow"
-                ><b>{{ r.candidateName }}</b> finished {{ r.examTitle }}</span
-              >
-              <span class="when">{{ r.submitted_at | date: 'MMM d' }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="empty">No submissions yet.</p>
-    }
-  </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent submissions</h2>
+        <a routerLink="/admin/results">All results</a>
+      </div>
+      @if (recent().length) {
+        <ul class="rows">
+          @for (r of recent(); track r.id) {
+            <li>
+              <a [routerLink]="['/admin/results', r.id]">
+                <span class="avatar" aria-hidden="true">{{ r.candidateName.slice(0, 2) }}</span>
+                <span class="grow">
+                  <span class="name">{{ r.candidateName }}</span>
+                  <span class="meta">{{ r.examTitle }} · {{ r.submitted_at | date: 'MMM d' }}</span>
+                </span>
+                @if (r.review_status === 'disqualified') {
+                  <span class="pill bad">Disqualified</span>
+                } @else if (!r.is_fully_graded) {
+                  <span class="pill warn">To grade</span>
+                } @else {
+                  <span class="pill ok">{{ r.score ?? 0 }} correct</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Submissions show up here as candidates finish.</p>
+      }
+    </section>
+  </div>
+
+  <aside class="side-col">
+    <section class="panel">
+      <h2>Needs you</h2>
+      @if (needsGrading().length || needsReview().length) {
+        <ul class="rows compact">
+          @for (r of needsReview(); track r.id) {
+            <li>
+              <a [routerLink]="['/admin/results', r.id]" [queryParams]="{ tab: 'proctoring' }">
+                <mat-icon class="lead warn" aria-hidden="true">flag</mat-icon>
+                <span class="grow">
+                  <span class="name">Review {{ r.candidateName }}</span>
+                  <span class="meta">Flagged during {{ r.examTitle }}</span>
+                </span>
+              </a>
+            </li>
+          }
+          @for (r of needsGrading(); track r.id) {
+            <li>
+              <a [routerLink]="['/admin/results', r.id]">
+                <mat-icon class="lead" aria-hidden="true">edit_note</mat-icon>
+                <span class="grow">
+                  <span class="name">Grade {{ r.candidateName }}</span>
+                  <span class="meta">{{ r.examTitle }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="calm"><mat-icon aria-hidden="true">spa</mat-icon> Nothing to grade or review.</p>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Coming up</h2>
+        <a routerLink="/admin/calendar">Calendar</a>
+      </div>
+      @if (comingUp().length) {
+        <ul class="rows compact">
+          @for (e of comingUp(); track e.id) {
+            <li>
+              <a [routerLink]="['/admin/exams', e.id]">
+                <span class="day" [class.now]="e.openNow">
+                  @if (e.openNow) {
+                    Now
+                  } @else {
+                    <b>{{ e.opens_at | date: 'd' }}</b
+                    >{{ e.opens_at | date: 'MMM' }}
+                  }
+                </span>
+                <span class="grow">
+                  <span class="name">{{ e.title }}</span>
+                  <span class="meta">
+                    @if (e.openNow) {
+                      {{ e.closes_at ? 'Closes ' + (e.closes_at | date: 'MMM d, h:mm a') : 'Open' }}
+                    } @else {
+                      Opens {{ e.opens_at | date: 'h:mm a' }}
+                    }
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">No scheduled exams. Set opening times in an exam's Settings tab.</p>
+      }
+    </section>
+  </aside>
 </div>

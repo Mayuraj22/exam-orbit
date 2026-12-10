@@ -2,16 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
   OnInit,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { BreakpointObserver } from '@angular/cdk/layout';
+import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { map } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,7 +30,7 @@ import { downloadCsv, slugify, toCsv } from '../../../../shared/utils/csv';
 import { initials, relativeDate } from '../../../../shared/utils/relative-date';
 import { passOutcome, ResultOutcome, resultOutcome } from '../../grading';
 import { BADGE_LABELS, badgeFor, GradingStatus, ResultRow } from './result-row';
-import { ResultSummaryPanelComponent } from './result-summary-panel.component';
+import { SupabaseService } from '../../../../core/services/supabase';
 
 const OUTCOME_LABELS: Record<ResultOutcome, string> = {
   pass: 'Pass',
@@ -49,21 +46,22 @@ const REVIEW_LABELS = {
 /** List filter: grading status, or flagged and waiting for a proctoring decision. */
 type StatusFilter = 'all' | GradingStatus | 'needs-review';
 
+type SortKey = 'candidate' | 'submitted' | 'score';
+
 /**
- * Results in a split view: the list on the left, the selected submission on
- * the right (score, result, warnings, photo preview, links to grade/review).
- * With `examId` it shows one exam (exam's Results tab); without, every exam.
- * On narrow screens the list opens the full review page instead.
+ * Results as one sortable table: candidate, submitted, score bar, proctoring
+ * and status. A row opens the full review page. With `examId` it shows one
+ * exam (exam's Results tab); without, every exam.
  */
 @Component({
   selector: 'app-results-table',
   imports: [
+    DatePipe,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
     MatSelectModule,
     MatTooltipModule,
-    ResultSummaryPanelComponent,
   ],
   templateUrl: './results-table.component.html',
   styleUrl: './results-table.component.scss',
@@ -76,6 +74,7 @@ export class ResultsTableComponent implements OnInit {
 
   private readonly store = inject(Store);
   private readonly router = inject(Router);
+  private readonly api = inject(SupabaseService);
 
   private readonly results = this.store.selectSignal(selectResults);
   private readonly candidateDict = this.store.selectSignal(selectCandidateDictionary);
@@ -85,25 +84,20 @@ export class ResultsTableComponent implements OnInit {
   protected readonly loading = this.store.selectSignal(selectResultsLoading);
   protected readonly error = this.store.selectSignal(selectResultsError);
 
-  /** Below this width there's no room for the side panel. */
-  protected readonly narrow = toSignal(
-    inject(BreakpointObserver)
-      .observe('(max-width: 899px)')
-      .pipe(map((r) => r.matches)),
-    { initialValue: false },
-  );
-
   protected readonly allExamsMode = computed(() => !this.examId());
   protected readonly search = signal('');
   protected readonly examFilter = signal('all');
   protected readonly statusFilter = signal<StatusFilter>('all');
   protected readonly badgeLabels = BADGE_LABELS;
 
-  /** Question count per exam, from whatever questions are in the store. */
+  /** Question counts fetched for every exam (so each row can show "x / N"). */
+  private readonly fetchedCounts = signal<Record<string, number>>({});
+
+  /** Question count per exam: fetched counts, updated by any questions in the store. */
   private readonly questionCounts = computed(() => {
-    const counts: Record<string, number> = {};
-    for (const q of this.questions()) counts[q.exam_id] = (counts[q.exam_id] ?? 0) + 1;
-    return counts;
+    const fromStore: Record<string, number> = {};
+    for (const q of this.questions()) fromStore[q.exam_id] = (fromStore[q.exam_id] ?? 0) + 1;
+    return { ...this.fetchedCounts(), ...fromStore };
   });
 
   /** Every result in scope (exam / exam filter), before status and search filters. */
@@ -166,8 +160,44 @@ export class ResultsTableComponent implements OnInit {
     { value: 'graded', label: 'Graded' },
   ];
 
-  /** The list as shown. */
+  protected readonly sortKey = signal<SortKey>('submitted');
+  protected readonly sortDir = signal<'asc' | 'desc'>('desc');
+
+  protected sortBy(key: SortKey): void {
+    if (this.sortKey() === key) {
+      this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortKey.set(key);
+      this.sortDir.set(key === 'candidate' ? 'asc' : 'desc');
+    }
+  }
+
+  protected ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
+    if (this.sortKey() !== key) return 'none';
+    return this.sortDir() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  /** The table as shown. */
   protected readonly rows = computed(() => {
+    const key = this.sortKey();
+    const dir = this.sortDir() === 'asc' ? 1 : -1;
+    const value = (r: ResultRow): string | number =>
+      key === 'candidate'
+        ? r.candidateName.toLowerCase()
+        : key === 'score'
+          ? (r.percent ?? r.score ?? -1)
+          : r.submitted_at;
+    return this.filtered()
+      .slice()
+      .sort((a, b) => {
+        const va = value(a);
+        const vb = value(b);
+        return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+      });
+  });
+
+  /** Rows after the status filter and search. */
+  private readonly filtered = computed(() => {
     const status = this.statusFilter();
     const term = this.search().trim().toLowerCase();
     return this.scoped()
@@ -202,35 +232,13 @@ export class ResultsTableComponent implements OnInit {
     };
   });
 
-  // --- Selection and the detail panel -----------------------------------------
-  protected readonly selectedId = signal<string | null>(null);
-  protected readonly selected = computed(
-    () => this.rows().find((r) => r.id === this.selectedId()) ?? null,
-  );
-
-  constructor() {
-    // Keep a valid selection: the first row when nothing (or a filtered-out row) is selected.
-    effect(() => {
-      const rows = this.rows();
-      if (!rows.length) {
-        if (this.selectedId() !== null) this.selectedId.set(null);
-        return;
-      }
-      if (!rows.some((r) => r.id === this.selectedId())) this.selectedId.set(rows[0].id);
-    });
-
-    // The panel's question dots and "x / N" need the selected exam's questions.
-    effect(() => {
-      const row = this.selected();
-      if (row && !this.narrow() && !this.questionCounts()[row.exam_id]) {
-        this.store.dispatch(AdminExamsActions.loadQuestions({ examId: row.exam_id }));
-      }
-    });
-  }
-
   ngOnInit(): void {
     this.statusFilter.set(this.initialStatus());
     this.reload();
+    this.api
+      .getQuestionCounts()
+      .then((counts) => this.fetchedCounts.set(counts))
+      .catch(() => undefined); // "x / N" falls back to "x" without counts
   }
 
   protected reload(): void {
@@ -247,32 +255,9 @@ export class ResultsTableComponent implements OnInit {
     }
   }
 
-  /** Click a row: select it (wide screens) or open the full page (narrow screens). */
-  protected choose(row: ResultRow): void {
-    if (this.narrow()) {
-      void this.router.navigate(['/admin/results', row.id]);
-      return;
-    }
-    this.selectedId.set(row.id);
-  }
-
-  /** ↑ / ↓ move through the list, Enter opens the full review. */
-  protected onListKey(event: KeyboardEvent): void {
-    const rows = this.rows();
-    const i = rows.findIndex((r) => r.id === this.selectedId());
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const next =
-        rows[Math.min(Math.max(i + (event.key === 'ArrowDown' ? 1 : -1), 0), rows.length - 1)];
-      if (next) {
-        this.selectedId.set(next.id);
-        queueMicrotask(() =>
-          document.getElementById(`result-${next.id}`)?.scrollIntoView({ block: 'nearest' }),
-        );
-      }
-    } else if (event.key === 'Enter' && i >= 0) {
-      void this.router.navigate(['/admin/results', rows[i].id]);
-    }
+  /** Opens the full review page for a row. */
+  protected open(row: ResultRow): void {
+    void this.router.navigate(['/admin/results', row.id]);
   }
 
   protected exportCsv(): void {

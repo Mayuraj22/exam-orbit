@@ -1,28 +1,40 @@
 <a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
 
-<mat-sidenav-container class="shell">
+<mat-sidenav-container class="shell" autosize>
   <mat-sidenav
     #drawer
     class="sidenav"
+    [class.rail]="collapsed() && !isHandset()"
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isHandset()"
     [attr.role]="isHandset() ? 'dialog' : 'navigation'"
   >
+    @let rail = collapsed() && !isHandset();
     <div class="brand">
-      <span class="logo" aria-hidden="true"><mat-icon>public</mat-icon></span>
-      <span class="brand-name">ExamOrbit</span>
+      <span class="logo" aria-hidden="true"><mat-icon>eco</mat-icon></span>
+      @if (!rail) {
+        <span class="brand-name">ExamOrbit</span>
+      }
     </div>
 
-    <p class="nav-label">Menu</p>
-    <mat-nav-list aria-label="Main navigation">
-      @for (item of navItems; track item.route) {
-        @if (item.comingSoon) {
-          <a mat-list-item disabled title="Coming soon">
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ item.label }}</span>
-            <span matListItemMeta class="soon">Soon</span>
+    @if (rail) {
+      <nav class="rail-nav" aria-label="Main navigation">
+        @for (item of navItems; track item.route) {
+          <a
+            class="rail-item"
+            [routerLink]="item.route"
+            [class.active]="isActive(item)"
+            [attr.aria-current]="isActive(item) ? 'page' : null"
+            [attr.aria-label]="item.label"
+            [title]="item.label"
+          >
+            <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
           </a>
-        } @else {
+        }
+      </nav>
+    } @else {
+      <mat-nav-list aria-label="Main navigation">
+        @for (item of navItems; track item.route) {
           <a
             mat-list-item
             [routerLink]="item.route"
@@ -34,16 +46,18 @@
             <span matListItemTitle>{{ item.label }}</span>
           </a>
         }
-      }
-    </mat-nav-list>
+      </mat-nav-list>
+    }
 
     @if (email(); as email) {
       <div class="account">
         <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-        <span class="account-text">
-          <span class="account-role">Admin</span>
-          <span class="account-mail" [title]="email">{{ email }}</span>
-        </span>
+        @if (!rail) {
+          <span class="account-text">
+            <span class="account-role">{{ workspaceName() ?? 'Admin' }}</span>
+            <span class="account-mail" [title]="email">{{ email }}</span>
+          </span>
+        }
         <button
           mat-icon-button
           type="button"
@@ -64,10 +78,20 @@
         <button mat-icon-button type="button" aria-label="Open menu" (click)="drawer.toggle()">
           <mat-icon>menu</mat-icon>
         </button>
-        <span class="toolbar-title">ExamOrbit</span>
       } @else {
-        <span class="toolbar-title">{{ workspaceName() ?? 'Admin console' }}</span>
+        <button
+          mat-icon-button
+          type="button"
+          class="sidebar-toggle"
+          (click)="toggleCollapsed()"
+          [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          [attr.aria-expanded]="!collapsed()"
+          [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        >
+          <mat-icon>{{ collapsed() ? 'menu' : 'menu_open' }}</mat-icon>
+        </button>
       }
+      <span class="toolbar-title">{{ workspaceName() ?? 'ExamOrbit' }}</span>
       <span class="spacer"></span>
       <button
         mat-icon-button

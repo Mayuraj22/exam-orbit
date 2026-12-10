@@ -3,9 +3,13 @@ import {
   Component,
   computed,
   DOCUMENT,
+  effect,
   inject,
+  PLATFORM_ID,
+  signal,
   viewChild,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -18,6 +22,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { ThemePreference, ThemeService } from '../../services/theme.service';
 import { AdminAuthService } from '../../services/admin-auth.service';
 import { AdminSettingsService } from '../../services/admin-settings.service';
+
+const COLLAPSED_KEY = 'examorbit-sidebar-collapsed';
 
 interface NavItem {
   label: string;
@@ -54,6 +60,24 @@ export class ShellComponent {
       .pipe(map((result) => result.matches)),
     { initialValue: false },
   );
+
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  /** Desktop sidebar folded to an icon rail. Remembered in this browser. */
+  protected readonly collapsed = signal(this.loadCollapsed());
+
+  protected toggleCollapsed(): void {
+    this.collapsed.update((c) => !c);
+  }
+
+  private loadCollapsed(): boolean {
+    if (!this.isBrowser) return false;
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
 
   protected readonly navItems: NavItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/admin', activeFor: ['/admin'] },
@@ -131,6 +155,15 @@ export class ShellComponent {
   constructor() {
     // A fresh load per admin session (another admin may have signed in before).
     void this.settings.load(true);
+    effect(() => {
+      const collapsed = this.collapsed();
+      if (!this.isBrowser) return;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+      } catch {
+        // Not critical: the choice just won't be remembered.
+      }
+    });
   }
 
   protected async signOut(): Promise<void> {
